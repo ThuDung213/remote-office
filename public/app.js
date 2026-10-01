@@ -2853,6 +2853,8 @@ function setMeetingView(on) {
   meetingView = on;
   const view = document.getElementById('meeting-view');
   view.classList.toggle('hidden', !on);
+  // hide the people sidebar so the videos get the whole window, like Meet
+  document.getElementById('app').classList.toggle('in-meeting', on);
   document.getElementById('toggle-meeting').classList.toggle('active', on);
   const target = document.getElementById(on ? 'meeting-grid' : 'video-layer');
   Object.values(peers).forEach((entry) => target.appendChild(entry.tile));
@@ -2904,6 +2906,16 @@ function showMyMeetingTile() {
   if (!localStream) ensureLocalStream().then(() => { if (meetingView) showMyMeetingTile(); });
 }
 
+// Google Meet style: as more people join, the grid gets more columns and every
+// tile shares the space equally - 2 people sit side by side, 4 make a square.
+function meetingLayout(count) {
+  const grid = document.getElementById('meeting-grid');
+  const cols = count <= 1 ? 1 : count <= 2 ? 2 : count <= 4 ? 2 : count <= 9 ? 3 : 4;
+  const rows = Math.ceil(count / cols);
+  grid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+  grid.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+}
+
 // called whenever someone joins or leaves the circle around you
 function refreshMeetingView() {
   if (!meetingView) return;
@@ -2912,6 +2924,7 @@ function refreshMeetingView() {
   document.getElementById('meeting-count').textContent = n ? `${n + 1} people in this conversation` : 'Only you';
   document.getElementById('meeting-empty').classList.toggle('hidden', n > 0);
   showMyMeetingTile();
+  meetingLayout(n + 1); // everyone near me, plus me
 }
 
 function initMeetingView() {

@@ -229,29 +229,28 @@ body {
 }
 .peer-video-tile video { width: 100%; height: 100%; object-fit: cover; }
 
-/* ---- meeting view: the big video grid ---- */
-.topbar-btn.active { background: var(--accent, #4f8cff); color: #fff; border-color: transparent; }
+/* ---- meeting view: the big video grid (covers the whole area, like Meet) ---- */
+.app.in-meeting .sidebar { display: none; }
 .meeting-view {
-  position: absolute; inset: 0; background: #11161f; z-index: 20;
-  display: flex; flex-direction: column; padding: 10px; gap: 10px;
+  position: absolute; inset: 0; background: #0f1319; z-index: 20;
+  display: flex; flex-direction: column; padding: 12px; gap: 10px;
 }
 .meeting-head { display: flex; align-items: center; gap: 10px; color: #fff; font-size: 14px; }
 .meeting-count { color: #9aa6bd; font-size: 12px; margin-right: auto; }
 .meeting-head .topbar-btn { background: #263043; color: #fff; border-color: #36425c; }
-.meeting-grid {
-  flex: 1; display: grid; gap: 10px; min-height: 0;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  align-content: center; justify-items: center; overflow: auto;
-}
+/* columns are set from JS (meetingLayout), rows share the height equally */
+.meeting-grid { flex: 1; display: grid; gap: 10px; min-height: 0; }
 .meeting-empty { color: #9aa6bd; text-align: center; font-size: 13px; margin: auto; }
-/* a tile looks small on the map, big in the grid */
+/* a tile is small on the map, but fills its cell here */
 .meeting-grid .peer-video-tile {
-  position: static; width: 100%; height: auto; aspect-ratio: 4 / 3;
-  border-width: 1px; border-color: #36425c; border-radius: 12px; max-height: 100%;
+  position: static; width: 100%; height: 100%; min-height: 0;
+  border-width: 0; border-radius: 12px; background: #1b2230;
+  display: flex; align-items: center; justify-content: center;
 }
-.meeting-grid .peer-video-tile .peer-name { font-size: 13px; padding: 4px 8px; }
-.meeting-grid .peer-video-tile .peer-muted { font-size: 16px; top: 6px; right: 8px; }
-.meeting-grid .peer-cam-off { font-size: 40px; }
+.meeting-grid .peer-video-tile video { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; }
+.meeting-grid .peer-video-tile .peer-name { font-size: 13px; padding: 4px 10px; background: rgba(0,0,0,0.55); }
+.meeting-grid .peer-video-tile .peer-muted { font-size: 16px; top: 8px; right: 10px; }
+.meeting-grid .peer-cam-off { font-size: 40px; background: transparent; }
 
 .sidebar {
   width: 240px; background: var(--panel); border-left: 1px solid var(--border);
