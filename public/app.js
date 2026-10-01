@@ -2278,7 +2278,14 @@ function roundRect(c, x, y, w, h, r) {
 // it back with replaceTrack(track). No need to hang up and call again.
 const media = (() => {
   const saved = (() => { try { return JSON.parse(localStorage.getItem('remote-office-media')) || {}; } catch (e) { return {}; } })();
-  return { mic: saved.mic !== false, cam: saved.cam !== false, micId: saved.micId || '', camId: saved.camId || '' };
+  const volume = Number(saved.volume);
+  return {
+    mic: saved.mic !== false, cam: saved.cam !== false,
+    micId: saved.micId || '', camId: saved.camId || '',
+    // how loud other people are. 1 = as sent, 2 = twice as loud (louder than
+    // a normal <video> element can go on its own)
+    volume: Number.isFinite(volume) ? Math.min(3, Math.max(0, volume)) : 1.5
+  };
 })();
 function saveMedia() {
   try { localStorage.setItem('remote-office-media', JSON.stringify(media)); } catch (e) {}
@@ -2291,7 +2298,10 @@ function currentTrack(kind) {
 
 function constraintsFor(kind) {
   const id = kind === 'audio' ? media.micId : media.camId;
-  const base = kind === 'audio' ? { echoCancellation: true, noiseSuppression: true } : { width: 640, height: 480 };
+  // autoGainControl: a quiet speaker far from the mic is pulled up automatically
+  const base = kind === 'audio'
+    ? { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+    : { width: 640, height: 480 };
   return id ? { ...base, deviceId: { exact: id } } : base;
 }
 
@@ -2476,6 +2486,16 @@ function initMediaControls() {
   document.getElementById('cam-select').addEventListener('change', (e) => {
     media.camId = e.target.value; saveMedia(); applyTrack('video');
   });
+  const volume = document.getElementById('volume-range');
+  volume.value = String(Math.round(media.volume * 100));
+  const showVolume = () => { document.getElementById('volume-value').textContent = `${Math.round(media.volume * 100)}%`; };
+  showVolume();
+  volume.addEventListener('input', (e) => {
+    media.volume = Number(e.target.value) / 100;
+    showVolume();
+    applyVolume();
+    saveMedia();
+  });
   // keyboard shortcuts M (mic) and V (video), ignored while typing
   window.addEventListener('keydown', (e) => {
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.repeat) return;
@@ -2496,6 +2516,55 @@ function placeholderTrack(kind) {
   const cv = document.createElement('canvas');
   cv.width = 2; cv.height = 2;
   return cv.captureStream(1).getVideoTracks()[0];
+}
+
+// ---------- Making other people louder ----------
+// A <video> element can only go up to its own 100%. To get past that, the
+// sound is sent through the Web Audio "mixer": source -> gain -> speakers.
+// gain 2 = twice as loud. The element itself is muted so we don't hear both.
+let audioCtx = null;
+function getAudioContext() {
+  if (!audioCtx) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    audioCtx = new Ctx();
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  return audioCtx;
+}
+// browsers only allow sound after the person has clicked something
+['click', 'keydown'].forEach((ev) =>
+  document.addEventListener(ev, () => { if (audioCtx) getAudioContext(); }, { passive: true }));
+
+function attachVolume(peerId, stream, video) {
+  const entry = peers[peerId];
+  if (!entry || !stream.getAudioTracks().length) return;
+  const ctx = getAudioContext();
+  if (!ctx) return; // no Web Audio: fall back to the element's own sound
+  try {
+    if (entry.audio) entry.audio.source.disconnect();
+    const source = ctx.createMediaStreamSource(stream);
+    const gain = ctx.createGain();
+    gain.gain.value = media.volume;
+    source.connect(gain).connect(ctx.destination);
+    entry.audio = { source, gain };
+    video.muted = true; // the mixer plays it instead
+    // Chrome bug workaround: the element must still be playing the stream for
+    // audio to flow, so we keep it attached and silent.
+    video.play().catch(() => {});
+  } catch (err) {
+    console.warn('volume boost not available', err);
+  }
+}
+
+function applyVolume() {
+  Object.values(peers).forEach((entry) => {
+    if (entry.audio) entry.audio.gain.gain.value = media.volume;
+    else if (entry.tile) {
+      const v = entry.tile.querySelector('video');
+      if (v) v.volume = Math.min(1, media.volume);
+    }
+  });
 }
 
 function createPeerConnection(peerId, isInitiator) {
@@ -2540,6 +2609,7 @@ function createPeerConnection(peerId, isInitiator) {
 
   pc.ontrack = (e) => {
     video.srcObject = e.streams[0];
+    attachVolume(peerId, e.streams[0], video);
   };
 
   peers[peerId] = { pc, tile, senders, camOff, muted, name };
@@ -2580,6 +2650,7 @@ function closePeer(peerId) {
   const entry = peers[peerId];
   if (!entry) return;
   try { entry.pc.close(); } catch (e) {}
+  if (entry.audio) { try { entry.audio.source.disconnect(); entry.audio.gain.disconnect(); } catch (e) {} }
   if (entry.tile && entry.tile.parentNode) entry.tile.parentNode.removeChild(entry.tile);
   delete peers[peerId];
 }
