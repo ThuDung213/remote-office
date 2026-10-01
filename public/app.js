@@ -305,6 +305,7 @@ function initSocket() {
     list.forEach((u) => (usersInRoom[u.id] = u));
     renderUserList();
     Object.keys(peers).forEach(refreshPeerTile);
+    refreshMeetingView();
   });
 
   // The server says "peer-near" again every time someone moves (many times a
@@ -2886,8 +2887,20 @@ function showMyMeetingTile() {
   grid.prepend(tile);
   const video = tile.querySelector('video');
   if (localStream && video.srcObject !== localStream) video.srcObject = localStream;
-  tile.querySelector('.peer-name').textContent = myName + ' (you)';
-  tile.querySelector('.peer-cam-off').classList.toggle('hidden', !!currentTrack('video'));
+  tile.querySelector('.peer-name').textContent = myName + ' (you)' + (media.mic ? '' : ' 🔇');
+  // camera off (or not allowed): show my character's face instead of a black box
+  const camOff = tile.querySelector('.peer-cam-off');
+  const camOn = !!currentTrack('video');
+  camOff.classList.toggle('hidden', camOn);
+  if (!camOn) {
+    camOff.innerHTML = '';
+    const face = document.createElement('canvas');
+    face.width = 40; face.height = 40;
+    face.style.width = '64px';
+    face.style.imageRendering = 'pixelated';
+    drawLookIcon(face, myLook, true);
+    camOff.appendChild(face);
+  }
   if (!localStream) ensureLocalStream().then(() => { if (meetingView) showMyMeetingTile(); });
 }
 
@@ -2895,7 +2908,8 @@ function showMyMeetingTile() {
 function refreshMeetingView() {
   if (!meetingView) return;
   const n = Object.keys(peers).length;
-  document.getElementById('meeting-count').textContent = n ? `${n + 1} people` : '';
+  Object.keys(peers).forEach(refreshPeerTile); // names, 🔇 and faces stay right
+  document.getElementById('meeting-count').textContent = n ? `${n + 1} people in this conversation` : 'Only you';
   document.getElementById('meeting-empty').classList.toggle('hidden', n > 0);
   showMyMeetingTile();
 }
