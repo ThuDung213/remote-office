@@ -278,6 +278,17 @@ function initSocket() {
   });
 
   // this account was opened in another tab or device
+  // someone waved at a person in this room
+  socket.on('poked', ({ from, fromName, to }) => {
+    pokes[to] = performance.now();
+    if (to !== myId) return;
+    playPokePing();
+    toast(`👋 ${fromName} poked you!`);
+    if (document.hidden && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      new Notification(`👋 ${fromName} poked you`, { body: 'Remote Office' });
+    }
+  });
+
   socket.on('replaced', () => {
     alert('You entered the office from another tab or device, so this tab was disconnected.');
   });
@@ -423,6 +434,15 @@ function renderUserList() {
     li.appendChild(swatch);
     li.appendChild(dot);
     li.appendChild(label);
+    if (u.id !== myId) {
+      const poke = document.createElement('button');
+      poke.type = 'button';
+      poke.className = 'poke-btn';
+      poke.textContent = '👋';
+      poke.title = `Poke ${u.name}`;
+      poke.addEventListener('click', () => sendPoke(u.id, u.name));
+      li.appendChild(poke);
+    }
     list.appendChild(li);
   });
 }
@@ -1710,7 +1730,7 @@ function draw(ts) {
     const look = isMe ? myLook : u.look;
     const muted = isMe ? !media.mic : u.mic === false;
     const item = isMe ? myItem : u.item;
-    return { y: p.y, draw: () => drawAvatar(p.x, p.y, look, u.name, isMe, u.status, st, muted, item) };
+    return { y: p.y, draw: () => drawAvatar(p.x, p.y, look, u.name, isMe, u.status, st, muted, item, u.id) };
   });
   visibleYard.concat(people).sort((a, b) => a.y - b.y).forEach((item) => item.draw());
   drawSeatHint();
@@ -2212,7 +2232,59 @@ function drawLampGlow(d, ts) {
 // movement and collision, so the body stands "on" that spot.
 const CHAR_FEET_OFFSET = 14;
 
-function drawAvatar(x, y, look, name, isMe, status, motionState, muted, item) {
+// ---------- Poke ----------
+// A little wave to get someone's attention: they hear a ping, see a message,
+// and everyone in the room sees a 👋 bouncing over their head for 2 seconds.
+const POKE_MS = 2000;
+const pokes = {}; // userId -> time the wave started
+let lastPokeSent = 0;
+
+function sendPoke(userId, name) {
+  const now = performance.now();
+  if (now - lastPokeSent < 3000) { toast('Wait a moment before poking again.'); return; }
+  lastPokeSent = now;
+  // poking is a click, so this is a good moment to ask about desktop pop-ups
+  // (used only to tell you when someone pokes you while this tab is hidden)
+  if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+    Notification.requestPermission().catch(() => {});
+  }
+  socket.emit('poke', { to: userId });
+  toast(`👋 You poked ${name}`);
+}
+
+// short friendly "ping", made with Web Audio (no sound file to download)
+function playPokePing() {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  [880, 1320].forEach((freq, i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0, now + i * 0.12);
+    gain.gain.linearRampToValueAtTime(0.25, now + i * 0.12 + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.18);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now + i * 0.12);
+    osc.stop(now + i * 0.12 + 0.2);
+  });
+}
+
+// the 👋 above someone's head, bouncing and fading out
+function drawPokeWave(x, headTop, startedAt) {
+  const t = (performance.now() - startedAt) / POKE_MS;
+  if (t > 1) return;
+  ctx.save();
+  ctx.globalAlpha = t > 0.7 ? (1 - t) / 0.3 : 1;
+  ctx.font = '18px sans-serif';
+  ctx.textAlign = 'center';
+  const bounce = Math.abs(Math.sin(t * Math.PI * 4)) * 6;
+  ctx.fillText('👋', x, headTop - 20 - bounce);
+  ctx.restore();
+}
+
+function drawAvatar(x, y, look, name, isMe, status, motionState, muted, item, userId) {
   const feetY = y + CHAR_FEET_OFFSET;
   groundShadow(x, feetY, 13, 4);
   if (isMe) {
@@ -2254,6 +2326,10 @@ function drawAvatar(x, y, look, name, isMe, status, motionState, muted, item) {
 
   // food or drink in hand (see pantry.js)
   drawHeldItem(x, feetY, headTop, motionState.facing, motionState.sitting, item, isMe);
+
+  // someone just poked this person
+  const pokedAt = pokes[userId];
+  if (pokedAt) drawPokeWave(x, headTop, pokedAt);
 }
 
 function roundRect(c, x, y, w, h, r) {

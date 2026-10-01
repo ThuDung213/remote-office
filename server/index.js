@@ -203,6 +203,19 @@ io.on('connection', (socket) => {
     broadcastRoom(u.room);
   });
 
+  // "poke": a little wave to get someone's attention. Everyone in the room
+  // sees the wave above that person, and the person poked also gets a ping.
+  // At most one poke per 3 seconds per person, so nobody can spam.
+  socket.on('poke', ({ to } = {}) => {
+    const from = users[socket.id];
+    const target = users[to];
+    if (!from || !target || to === socket.id || from.room !== target.room) return;
+    const now = Date.now();
+    if (now - (from.lastPoke || 0) < 3000) return;
+    from.lastPoke = now;
+    io.to(from.room).emit('poked', { from: socket.id, fromName: from.name, to });
+  });
+
   // WebRTC signaling relay (mesh P2P), only between people who are online
   socket.on('rtc-signal', ({ to, signal } = {}) => {
     if (!users[socket.id] || !users[to]) return;
