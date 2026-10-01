@@ -216,6 +216,16 @@ io.on('connection', (socket) => {
     io.to(from.room).emit('poked', { from: socket.id, fromName: from.name, to });
   });
 
+  // emotes: a little action everyone in the room sees (public/emotes.js)
+  socket.on('emote', ({ id } = {}) => {
+    const u = users[socket.id];
+    if (!u || typeof id !== 'string' || !/^[a-z]{1,12}$/.test(id)) return;
+    const now = Date.now();
+    if (now - (u.lastEmote || 0) < 1000) return;
+    u.lastEmote = now;
+    io.to(u.room).emit('emote', { from: socket.id, id });
+  });
+
   // WebRTC signaling relay (mesh P2P), only between people who are online
   socket.on('rtc-signal', ({ to, signal } = {}) => {
     if (!users[socket.id] || !users[to]) return;

@@ -236,6 +236,7 @@ function enterOffice() {
   initCanvas();
   initMediaControls();
   initPantry();
+  initEmotes();
   initBookings();
   requestAnimationFrame(loop);
 }
@@ -415,7 +416,17 @@ document.getElementById('status-select').addEventListener('change', (e) => {
 });
 
 // ---------- Sidebar ----------
+// The server sends the room list many times a second (everyone's position
+// changes as they walk). Rebuilding the list that often would destroy the
+// buttons in it while you are clicking them, so we only rebuild when something
+// the list actually shows has changed.
+let userListSignature = '';
 function renderUserList() {
+  const signature = Object.values(usersInRoom)
+    .map((u) => [u.id, u.name, u.status, u.mic, u.cam, JSON.stringify(u.look)].join('~'))
+    .sort().join('|');
+  if (signature === userListSignature) return;
+  userListSignature = signature;
   const list = document.getElementById('user-list');
   const count = document.getElementById('user-count');
   const arr = Object.values(usersInRoom);
@@ -2294,7 +2305,13 @@ function drawAvatar(x, y, look, name, isMe, status, motionState, muted, item, us
     ctx.beginPath(); ctx.ellipse(x, feetY, 16, 6, 0, 0, Math.PI * 2); ctx.stroke();
   }
 
-  drawCharacter(ctx, x, feetY, look, motionState);
+  // emote movement: jumping, dancing or shaking (public/emotes.js)
+  const em = emoteMotion(userId) || {};
+  const lift = em.lift || 0;
+  ctx.save();
+  if (em.lean) { ctx.translate(x, feetY); ctx.rotate(em.lean * Math.PI / 180); ctx.translate(-x, -feetY); }
+  drawCharacter(ctx, x, feetY - lift, look, motionState);
+  ctx.restore();
 
   const headTop = feetY - (motionState.bodyBob || 0) - CHAR_HEIGHT_UNITS * CHAR_PIXEL + (motionState.sitting ? 6 : 0);
 
@@ -2330,6 +2347,9 @@ function drawAvatar(x, y, look, name, isMe, status, motionState, muted, item, us
   // someone just poked this person
   const pokedAt = pokes[userId];
   if (pokedAt) drawPokeWave(x, headTop, pokedAt);
+
+  // emote bubble (public/emotes.js)
+  drawEmoteBubble(x, headTop - lift, userId);
 }
 
 function roundRect(c, x, y, w, h, r) {
