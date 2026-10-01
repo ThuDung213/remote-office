@@ -2864,14 +2864,17 @@ function setMeetingView(on) {
   } else {
     const mine = document.getElementById('my-meeting-tile');
     if (mine) mine.remove();
+    document.getElementById('meeting-pip').innerHTML = '';
     positionVideoTiles();
   }
   refreshMeetingView();
 }
 
-// my own camera, shown in the grid next to everyone else
+// My own camera. Like Google Meet: small in the bottom-right corner while
+// other people are on screen, and big in the middle when I'm on my own.
 function showMyMeetingTile() {
-  const grid = document.getElementById('meeting-grid');
+  const alone = Object.keys(peers).length === 0;
+  const grid = document.getElementById(alone ? 'meeting-grid' : 'meeting-pip');
   let tile = document.getElementById('my-meeting-tile');
   if (!tile) {
     tile = document.createElement('div');
@@ -2886,7 +2889,7 @@ function showMyMeetingTile() {
     camOff.textContent = '📷';
     tile.append(video, camOff, name);
   }
-  grid.prepend(tile);
+  if (tile.parentElement !== grid) grid.prepend(tile);
   const video = tile.querySelector('video');
   if (localStream && video.srcObject !== localStream) video.srcObject = localStream;
   tile.querySelector('.peer-name').textContent = myName + ' (you)' + (media.mic ? '' : ' 🔇');
@@ -2921,10 +2924,10 @@ function refreshMeetingView() {
   if (!meetingView) return;
   const n = Object.keys(peers).length;
   Object.keys(peers).forEach(refreshPeerTile); // names, 🔇 and faces stay right
-  document.getElementById('meeting-count').textContent = n ? `${n + 1} people in this conversation` : 'Only you';
+  document.getElementById('meeting-count').textContent = n ? `${n + 1} people in this conversation` : 'Only you so far';
   document.getElementById('meeting-empty').classList.toggle('hidden', n > 0);
   showMyMeetingTile();
-  meetingLayout(n + 1); // everyone near me, plus me
+  meetingLayout(n || 1); // the grid holds the others; alone, it holds just me
 }
 
 function initMeetingView() {

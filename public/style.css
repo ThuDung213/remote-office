@@ -240,6 +240,17 @@ body {
 .meeting-head .topbar-btn { background: #263043; color: #fff; border-color: #36425c; }
 /* columns are set from JS (meetingLayout), rows share the height equally */
 .meeting-grid { flex: 1; display: grid; gap: 10px; min-height: 0; }
+/* my own camera: small, in the bottom-right corner, like Google Meet */
+.meeting-pip {
+  position: absolute; right: 18px; bottom: 18px; width: 220px; max-width: 38vw;
+  aspect-ratio: 4 / 3; z-index: 2; border-radius: 12px; overflow: hidden;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+}
+.meeting-pip:empty { display: none; }
+.meeting-pip .peer-video-tile { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 12px; }
+.meeting-pip .peer-name { font-size: 11px; padding: 2px 8px; background: rgba(0,0,0,0.55); }
+.meeting-pip .peer-cam-off { font-size: 22px; }
+.meeting-pip .peer-cam-off canvas { width: 44px !important; }
 .meeting-empty { color: #9aa6bd; text-align: center; font-size: 13px; margin: auto; }
 /* a tile is small on the map, but fills its cell here */
 .meeting-grid .peer-video-tile {
