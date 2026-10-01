@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Remote Office</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- JOIN SCREEN -->
+  <div id="join-screen" class="join-screen">
+    <div class="join-card">
+      <h1>🏢 Remote Office</h1>
+      <p class="sub">Không gian làm việc ảo — đi lại gần ai đó, video sẽ tự bật.</p>
+
+      <!-- STEP 1: log in or create an account -->
+      <div id="auth-step" class="hidden">
+        <div class="auth-tabs">
+          <button type="button" class="auth-tab active" data-mode="login">Đăng nhập</button>
+          <button type="button" class="auth-tab" data-mode="register">Tạo tài khoản</button>
+        </div>
+        <form id="auth-form">
+          <label for="auth-login" id="auth-login-label">Email</label>
+          <input id="auth-login" type="text" maxlength="254" autocomplete="username" placeholder="VD: ban@congty.com" required />
+          <div id="display-name-field" class="hidden">
+            <label for="auth-display">Tên hiển thị</label>
+            <input id="auth-display" type="text" maxlength="24" placeholder="VD: Jun" />
+          </div>
+          <label for="auth-password">Mật khẩu</label>
+          <input id="auth-password" type="password" autocomplete="current-password" placeholder="Ít nhất 8 ký tự" required />
+          <p id="auth-error" class="auth-error"></p>
+          <button type="submit" id="auth-submit" class="primary-btn">Đăng nhập</button>
+        </form>
+      </div>
+
+      <!-- STEP 2: name + character, then enter -->
+      <div id="profile-step" class="hidden">
+      <p class="welcome">Xin chào <b id="welcome-user"></b> · <a href="#" class="logout-link">Đăng xuất</a></p>
+      <div id="add-email-field" class="hidden">
+        <label for="add-email">Email đăng nhập</label>
+        <input id="add-email" type="email" maxlength="254" placeholder="Thêm email để lần sau đăng nhập bằng email" />
+      </div>
+      <label>Tên hiển thị</label>
+      <input id="name-input" type="text" maxlength="24" placeholder="VD: Junjun" />
+      <label>Chọn nhân vật</label>
+      <div class="char-picker">
+        <canvas id="char-preview" width="120" height="150"></canvas>
+        <div id="char-presets" class="char-presets"></div>
+      </div>
+      <details class="char-custom">
+        <summary>Tùy chỉnh nhân vật</summary>
+        <div id="char-options"></div>
+      </details>
+      <button id="join-btn" class="primary-btn">Vào văn phòng</button>
+      <p class="hint">Cần cho phép truy cập camera/micro để gọi video khi lại gần đồng nghiệp.</p>
+      </div>
+      <p id="loading-step" class="hint">Đang tải…</p>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="app" class="app hidden">
+    <header class="topbar">
+      <div class="rooms" id="room-tabs"></div>
+      <div class="status-control">
+        <span>Trạng thái:</span>
+        <select id="status-select">
+          <option value="online">🟢 Online</option>
+          <option value="in-meeting">🔴 Đang họp</option>
+          <option value="focus">🟡 Tập trung</option>
+          <option value="away">⚪ Vắng mặt</option>
+        </select>
+        <button type="button" id="open-bookings" class="topbar-btn">📅 Đặt phòng họp</button>
+        <button type="button" id="edit-character" class="topbar-btn">🎨 Đổi nhân vật</button>
+        <a href="#" class="logout-link">Đăng xuất</a>
+      </div>
+    </header>
+
+    <div class="main-area">
+      <div class="map-wrap">
+        <canvas id="map" width="900" height="600"></canvas>
+        <div id="video-layer"></div>
+        <div id="private-banner" class="private-banner hidden"></div>
+        <div id="toast" class="toast hidden"></div>
+
+        <!-- someone walks into a booked room -->
+        <div id="door-modal" class="menu-modal hidden">
+          <div class="dialog-card">
+            <div class="menu-head">
+              <h3 id="door-title">Phòng đang họp</h3>
+              <button type="button" id="door-close" title="Đóng (Esc)">✕</button>
+            </div>
+            <p id="door-info" class="dialog-text"></p>
+            <p id="door-note" class="dialog-note"></p>
+            <button type="button" id="door-book" class="primary-btn small hidden">📅 Đặt phòng này</button>
+            <form id="door-form">
+              <input id="door-password" type="password" placeholder="Mật khẩu phòng" autocomplete="off" />
+              <button type="submit" class="primary-btn small">Vào phòng</button>
+              <p id="door-error" class="auth-error"></p>
+            </form>
+          </div>
+        </div>
+
+        <!-- book a meeting room -->
+        <div id="booking-modal" class="menu-modal hidden">
+          <div class="dialog-card wide">
+            <div class="menu-head">
+              <h3>📅 Đặt phòng họp</h3>
+              <button type="button" id="booking-close" title="Đóng (Esc)">✕</button>
+            </div>
+            <div class="auth-tabs">
+              <button type="button" class="auth-tab bk-tab active" data-tab="new">Đặt lịch mới</button>
+              <button type="button" class="auth-tab bk-tab" data-tab="list">Lịch họp sắp tới</button>
+            </div>
+
+            <form id="bk-new" class="bk-form">
+              <div class="bk-grid">
+                <label>Phòng<select id="bk-room"></select></label>
+                <label>Ngày<input id="bk-date" type="date" required /></label>
+                <label>Bắt đầu<input id="bk-start" type="time" step="60" required /></label>
+                <label>Kết thúc<input id="bk-end" type="time" step="60" required /></label>
+              </div>
+              <div id="bk-day" class="bk-day"></div>
+              <label>Tên cuộc họp<input id="bk-title" type="text" maxlength="60" placeholder="VD: Sprint planning" required /></label>
+
+              <p class="dialog-note">Ai được vào phòng trong giờ họp? Chọn một hoặc cả hai cách:</p>
+              <label>🔑 Mật khẩu phòng (không bắt buộc)
+                <input id="bk-password" type="text" maxlength="64" placeholder="Gửi mật khẩu này cho người muốn vào" autocomplete="off" />
+              </label>
+              <label>👥 Mời thành viên
+                <input id="bk-member-search" type="text" placeholder="Tìm theo tên…" autocomplete="off" />
+              </label>
+              <div id="bk-members" class="bk-members"></div>
+
+              <p id="bk-error" class="auth-error"></p>
+              <button type="submit" id="bk-submit" class="primary-btn small">Đặt phòng</button>
+            </form>
+            <div id="bk-list" class="hidden">
+              <div id="bk-upcoming" class="bk-upcoming"></div>
+            </div>
+          </div>
+        </div>
+        <div id="item-hud" class="item-hud hidden">
+          <div class="item-hud-info">
+            <span id="item-hud-text"></span>
+            <div class="item-hud-track"><div id="item-hud-bar"></div></div>
+          </div>
+          <button type="button" id="item-done">Xong</button>
+        </div>
+        <div id="menu-modal" class="menu-modal hidden">
+          <div class="menu-card">
+            <div class="menu-head">
+              <h3 id="menu-title">Menu</h3>
+              <button type="button" id="menu-close" title="Đóng (Esc)">✕</button>
+            </div>
+            <p class="menu-sub">Chọn món (bấm hoặc nhấn phím số)</p>
+            <div id="menu-items" class="menu-items"></div>
+          </div>
+        </div>
+        <div class="zoom-controls">
+          <button id="zoom-out" title="Thu nhỏ (phím -)">−</button>
+          <button id="zoom-level-btn" class="zoom-level" disabled><span id="zoom-level">100%</span></button>
+          <button id="zoom-in" title="Phóng to (phím +)">+</button>
+          <button id="zoom-reset" title="Về 100% (phím 0)">⟲</button>
+        </div>
+      </div>
+
+      <aside class="sidebar">
+        <h3>Mọi người (<span id="user-count">0</span>)</h3>
+        <ul id="user-list"></ul>
+        <div class="me-preview">
+          <div class="local-video-wrap">
+            <video id="local-video" autoplay playsinline muted></video>
+            <div id="local-cam-off" class="cam-off-cover">📷 Camera đang tắt</div>
+          </div>
+          <div class="media-controls">
+            <button type="button" id="toggle-mic" class="media-btn" title="Bật/tắt mic (phím M)">🎤 Mic</button>
+            <button type="button" id="toggle-cam" class="media-btn" title="Bật/tắt camera (phím V)">📷 Camera</button>
+            <button type="button" id="toggle-media-settings" class="media-btn icon" title="Chọn thiết bị">⚙️</button>
+          </div>
+          <div id="media-settings" class="media-settings hidden">
+            <label for="mic-select">Micro</label>
+            <select id="mic-select"></select>
+            <div class="mic-meter"><div id="mic-level"></div></div>
+            <label for="cam-select">Camera</label>
+            <select id="cam-select"></select>
+          </div>
+          <span id="cam-status">Camera/mic chỉ kết nối khi bạn lại gần người khác</span>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="private-areas.js"></script>
+  <script src="characters.js"></script>
+  <script src="park.js"></script>
+  <script src="app.js"></script>
+  <script src="pantry.js"></script>
+  <script src="bookings.js"></script>
+</body>
+</html>

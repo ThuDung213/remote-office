@@ -1,0 +1,17 @@
+# Cấu hình để Render tự dựng app ("Blueprint").
+# Render đọc file này, tạo web service, và mỗi lần bạn đẩy code lên GitHub
+# thì nó tự cập nhật lại trang.
+services:
+  - type: web
+    name: remote-office
+    runtime: node
+    plan: free # gói miễn phí: ngủ sau 15 phút không ai vào
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      # Hai dòng này KHÔNG nằm trong file. Bạn tự dán giá trị Turso vào
+      # trang cài đặt của Render (sync: false = Render sẽ hỏi bạn).
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false
