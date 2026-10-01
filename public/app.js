@@ -2284,7 +2284,9 @@ const media = (() => {
     micId: saved.micId || '', camId: saved.camId || '',
     // how loud other people are. 1 = as sent, 2 = twice as loud (louder than
     // a normal <video> element can go on its own)
-    volume: Number.isFinite(volume) ? Math.min(3, Math.max(0, volume)) : 1.5
+    volume: Number.isFinite(volume) ? Math.min(3, Math.max(0, volume)) : 1.5,
+    // even out loud and quiet talkers (see connectAudio)
+    compress: saved.compress !== false
   };
 })();
 function saveMedia() {
@@ -2490,6 +2492,13 @@ function initMediaControls() {
   volume.value = String(Math.round(media.volume * 100));
   const showVolume = () => { document.getElementById('volume-value').textContent = `${Math.round(media.volume * 100)}%`; };
   showVolume();
+  const compress = document.getElementById('compress-toggle');
+  compress.checked = media.compress;
+  compress.addEventListener('change', (e) => {
+    media.compress = e.target.checked;
+    applyCompression();
+    saveMedia();
+  });
   volume.addEventListener('input', (e) => {
     media.volume = Number(e.target.value) / 100;
     showVolume();
@@ -2546,8 +2555,17 @@ function attachVolume(peerId, stream, video) {
     const source = ctx.createMediaStreamSource(stream);
     const gain = ctx.createGain();
     gain.gain.value = media.volume;
-    source.connect(gain).connect(ctx.destination);
-    entry.audio = { source, gain };
+    // Compressor: turns loud bits down so the whole voice can be turned up
+    // without the shouting parts breaking up. Quiet talkers end up as loud as
+    // loud ones.
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -28; // above this, start holding the sound back
+    comp.knee.value = 24;       // ease into it instead of a hard stop
+    comp.ratio.value = 10;      // how hard to hold it back
+    comp.attack.value = 0.004;  // react almost at once
+    comp.release.value = 0.25;  // let go smoothly
+    entry.audio = { source, gain, comp };
+    connectAudio(entry);
     video.muted = true; // the mixer plays it instead
     // Chrome bug workaround: the element must still be playing the stream for
     // audio to flow, so we keep it attached and silent.
@@ -2555,6 +2573,20 @@ function attachVolume(peerId, stream, video) {
   } catch (err) {
     console.warn('volume boost not available', err);
   }
+}
+
+// wire the chain: source -> [compressor] -> gain -> speakers
+function connectAudio(entry) {
+  const { source, gain, comp } = entry.audio;
+  const ctx = getAudioContext();
+  try { source.disconnect(); comp.disconnect(); gain.disconnect(); } catch (e) {}
+  if (media.compress) source.connect(comp).connect(gain);
+  else source.connect(gain);
+  gain.connect(ctx.destination);
+}
+
+function applyCompression() {
+  Object.values(peers).forEach((entry) => { if (entry.audio) connectAudio(entry); });
 }
 
 function applyVolume() {
@@ -2650,7 +2682,9 @@ function closePeer(peerId) {
   const entry = peers[peerId];
   if (!entry) return;
   try { entry.pc.close(); } catch (e) {}
-  if (entry.audio) { try { entry.audio.source.disconnect(); entry.audio.gain.disconnect(); } catch (e) {} }
+  if (entry.audio) {
+    try { entry.audio.source.disconnect(); entry.audio.comp.disconnect(); entry.audio.gain.disconnect(); } catch (e) {}
+  }
   if (entry.tile && entry.tile.parentNode) entry.tile.parentNode.removeChild(entry.tile);
   delete peers[peerId];
 }

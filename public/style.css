@@ -265,6 +265,8 @@ body {
 .media-settings { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
 .media-settings select { padding: 5px; border-radius: 6px; border: 1px solid var(--border); font-size: 12px; max-width: 100%; }
 .media-settings input[type="range"] { width: 100%; accent-color: var(--accent, #4f8cff); }
+.checkbox-row { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+.checkbox-row input { margin: 0; }
 #volume-value { color: var(--text, #1b2333); font-weight: 600; }
 .mic-meter { height: 6px; background: #eef1f6; border-radius: 3px; overflow: hidden; margin-bottom: 6px; }
 #mic-level { height: 100%; width: 0; background: #2ecc71; transition: width 0.08s; }
