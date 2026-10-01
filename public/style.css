@@ -251,6 +251,28 @@ body {
 .meeting-pip .peer-name { font-size: 11px; padding: 2px 8px; background: rgba(0,0,0,0.55); }
 .meeting-pip .peer-cam-off { font-size: 22px; }
 .meeting-pip .peer-cam-off canvas { width: 44px !important; }
+/* bottom control bar, floating over the videos */
+.meeting-bar {
+  position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%);
+  display: flex; gap: 10px; align-items: center; z-index: 3;
+  background: rgba(20,26,36,0.92); padding: 8px 12px; border-radius: 999px;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+}
+.meeting-ctrl {
+  width: 44px; height: 44px; border-radius: 50%; border: none; cursor: pointer;
+  font-size: 18px; background: #2b3447; color: #fff;
+}
+.meeting-ctrl:hover { background: #3a465f; }
+.meeting-ctrl.off { background: #c0392b; }
+.meeting-ctrl.leave { background: #c0392b; }
+.meeting-ctrl.leave:hover { background: #e05545; }
+.meeting-settings {
+  position: absolute; bottom: 64px; left: 50%; transform: translateX(-50%);
+  width: 260px; background: #1b2230; color: #cbd5e6; padding: 12px;
+  border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+}
+.meeting-settings .media-settings { display: flex; }
+.meeting-settings select { background: #2b3447; color: #fff; border-color: #3a465f; }
 .meeting-empty { color: #9aa6bd; text-align: center; font-size: 13px; margin: auto; }
 /* a tile is small on the map, but fills its cell here */
 .meeting-grid .peer-video-tile {

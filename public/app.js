@@ -2569,6 +2569,15 @@ function refreshMediaUI() {
   micBtn.classList.toggle('off', !media.mic);
   camBtn.classList.toggle('off', !media.cam);
   micBtn.textContent = media.mic ? '🎤 Mic' : '🔇 Mic';
+  // the same two buttons on the meeting bar
+  const mtMic = document.getElementById('mt-mic');
+  const mtCam = document.getElementById('mt-cam');
+  if (mtMic) {
+    mtMic.classList.toggle('off', !media.mic);
+    mtMic.textContent = media.mic ? '🎤' : '🔇';
+    mtCam.classList.toggle('off', !media.cam);
+    mtCam.textContent = media.cam ? '📷' : '🚫';
+  }
   const cover = document.getElementById('local-cam-off');
   cover.classList.toggle('hidden', !!(media.cam && currentTrack('video')));
   cover.textContent = !media.cam ? '📷 Camera is off'
@@ -2865,6 +2874,7 @@ function setMeetingView(on) {
     const mine = document.getElementById('my-meeting-tile');
     if (mine) mine.remove();
     document.getElementById('meeting-pip').innerHTML = '';
+    returnMediaSettings();
     positionVideoTiles();
   }
   refreshMeetingView();
@@ -2930,7 +2940,42 @@ function refreshMeetingView() {
   meetingLayout(n || 1); // the grid holds the others; alone, it holds just me
 }
 
+// The bar floating at the bottom of the meeting view. The mic and camera
+// buttons do exactly what the ones in the sidebar do; the ⚙️ panel borrows the
+// sidebar's settings box (device pickers, mic meter, volume) and gives it back
+// when you leave, so there is only ever one copy of it.
+function initMeetingBar() {
+  document.getElementById('mt-mic').addEventListener('click', () => toggleMedia('audio'));
+  document.getElementById('mt-cam').addEventListener('click', () => toggleMedia('video'));
+  document.getElementById('mt-leave').addEventListener('click', () => setMeetingView(false));
+  document.getElementById('mt-settings').addEventListener('click', () => {
+    const panel = document.getElementById('mt-settings-panel');
+    const settings = document.getElementById('media-settings');
+    const opening = panel.classList.contains('hidden');
+    panel.classList.toggle('hidden', !opening);
+    if (opening) {
+      panel.appendChild(settings);
+      settings.classList.remove('hidden');
+      ensureLocalStream().then(fillDeviceLists); // so the lists show real names
+    } else {
+      returnMediaSettings();
+    }
+  });
+}
+
+// put the settings box back in the sidebar where it lives normally
+function returnMediaSettings() {
+  const settings = document.getElementById('media-settings');
+  const panel = document.getElementById('mt-settings-panel');
+  if (settings.parentElement === panel) {
+    settings.classList.add('hidden');
+    document.querySelector('.me-preview').appendChild(settings);
+  }
+  panel.classList.add('hidden');
+}
+
 function initMeetingView() {
+  initMeetingBar();
   document.getElementById('toggle-meeting').addEventListener('click', () => setMeetingView(!meetingView));
   document.getElementById('meeting-close').addEventListener('click', () => setMeetingView(false));
   window.addEventListener('keydown', (e) => {
