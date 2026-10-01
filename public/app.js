@@ -237,6 +237,7 @@ function enterOffice() {
   initMediaControls();
   initPantry();
   initEmotes();
+  initMeetingView();
   initBookings();
   requestAnimationFrame(loop);
 }
@@ -2577,6 +2578,7 @@ function refreshMediaUI() {
   else if ((media.mic && !currentTrack('audio')) || (media.cam && !currentTrack('video'))) status = 'Camera/mic could not start — check your browser permissions';
   else status = `Mic ${media.mic ? 'on' : 'off'} · Camera ${media.cam ? 'on' : 'off'}`;
   document.getElementById('cam-status').textContent = status;
+  if (meetingView) showMyMeetingTile(); // keep my own big tile in step
 }
 
 async function fillDeviceLists() {
@@ -2786,7 +2788,7 @@ function createPeerConnection(peerId, isInitiator) {
   const name = document.createElement('div');
   name.className = 'peer-name';
   tile.append(video, camOff, muted, name);
-  document.getElementById('video-layer').appendChild(tile);
+  document.getElementById(meetingView ? 'meeting-grid' : 'video-layer').appendChild(tile);
 
   pc.ontrack = (e) => {
     video.srcObject = e.streams[0];
@@ -2795,6 +2797,7 @@ function createPeerConnection(peerId, isInitiator) {
 
   peers[peerId] = { pc, tile, senders, camOff, muted, name };
   refreshPeerTile(peerId);
+  refreshMeetingView();
 
   if (isInitiator) {
     pc.createOffer()
@@ -2836,9 +2839,79 @@ function closePeer(peerId) {
   }
   if (entry.tile && entry.tile.parentNode) entry.tile.parentNode.removeChild(entry.tile);
   delete peers[peerId];
+  refreshMeetingView();
+}
+
+// ---------- Meeting view ----------
+// Same video tiles, shown two ways: small ones floating over your character on
+// the map, or one big grid like a normal meeting app. Switching just moves the
+// tiles to another box - the calls themselves are untouched, so nothing drops.
+let meetingView = false;
+
+function setMeetingView(on) {
+  meetingView = on;
+  const view = document.getElementById('meeting-view');
+  view.classList.toggle('hidden', !on);
+  document.getElementById('toggle-meeting').classList.toggle('active', on);
+  const target = document.getElementById(on ? 'meeting-grid' : 'video-layer');
+  Object.values(peers).forEach((entry) => target.appendChild(entry.tile));
+  if (on) {
+    keys = {}; // don't keep walking while the map is covered
+    showMyMeetingTile();
+  } else {
+    const mine = document.getElementById('my-meeting-tile');
+    if (mine) mine.remove();
+    positionVideoTiles();
+  }
+  refreshMeetingView();
+}
+
+// my own camera, shown in the grid next to everyone else
+function showMyMeetingTile() {
+  const grid = document.getElementById('meeting-grid');
+  let tile = document.getElementById('my-meeting-tile');
+  if (!tile) {
+    tile = document.createElement('div');
+    tile.id = 'my-meeting-tile';
+    tile.className = 'peer-video-tile';
+    const video = document.createElement('video');
+    video.autoplay = true; video.playsInline = true; video.muted = true; // never hear yourself
+    const name = document.createElement('div');
+    name.className = 'peer-name';
+    const camOff = document.createElement('div');
+    camOff.className = 'peer-cam-off hidden';
+    camOff.textContent = '📷';
+    tile.append(video, camOff, name);
+  }
+  grid.prepend(tile);
+  const video = tile.querySelector('video');
+  if (localStream && video.srcObject !== localStream) video.srcObject = localStream;
+  tile.querySelector('.peer-name').textContent = myName + ' (you)';
+  tile.querySelector('.peer-cam-off').classList.toggle('hidden', !!currentTrack('video'));
+  if (!localStream) ensureLocalStream().then(() => { if (meetingView) showMyMeetingTile(); });
+}
+
+// called whenever someone joins or leaves the circle around you
+function refreshMeetingView() {
+  if (!meetingView) return;
+  const n = Object.keys(peers).length;
+  document.getElementById('meeting-count').textContent = n ? `${n + 1} people` : '';
+  document.getElementById('meeting-empty').classList.toggle('hidden', n > 0);
+  showMyMeetingTile();
+}
+
+function initMeetingView() {
+  document.getElementById('toggle-meeting').addEventListener('click', () => setMeetingView(!meetingView));
+  document.getElementById('meeting-close').addEventListener('click', () => setMeetingView(false));
+  window.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.repeat) return;
+    if (e.key.toLowerCase() === 'g') setMeetingView(!meetingView);
+    else if (e.key === 'Escape' && meetingView) setMeetingView(false);
+  });
 }
 
 function positionVideoTiles() {
+  if (meetingView) return; // the grid handles the layout instead
   Object.keys(peers).forEach((pid) => {
     const u = usersInRoom[pid];
     const entry = peers[pid];
