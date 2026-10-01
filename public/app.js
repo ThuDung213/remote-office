@@ -429,6 +429,7 @@ function renderUserList() {
   userListSignature = signature;
   const list = document.getElementById('user-list');
   const count = document.getElementById('user-count');
+  pokeButtons = {};
   const arr = Object.values(usersInRoom);
   count.textContent = arr.length;
   list.innerHTML = '';
@@ -452,6 +453,7 @@ function renderUserList() {
       poke.textContent = '👋';
       poke.title = `Poke ${u.name}`;
       poke.addEventListener('click', () => sendPoke(u.id, u.name));
+      pokeButtons[u.id] = poke;
       li.appendChild(poke);
     }
     list.appendChild(li);
@@ -1745,6 +1747,7 @@ function draw(ts) {
   });
   visibleYard.concat(people).sort((a, b) => a.y - b.y).forEach((item) => item.draw());
   drawSeatHint();
+  refreshPokeButtons();
   // lamp light on top of everything, so it also falls on people
   YARD_DECOR.filter((d) => d.type === 'lamp').forEach((d) => drawLampGlow(d, ts));
   drawButterflies(ts);
@@ -2250,7 +2253,27 @@ const POKE_MS = 2000;
 const pokes = {}; // userId -> time the wave started
 let lastPokeSent = 0;
 
+// You can only poke someone within arm's reach - and, in a meeting room, only
+// someone in the same room. Same rule as the server (see POKE_RADIUS there).
+const POKE_RADIUS = 200;
+let pokeButtons = {}; // userId -> the 👋 button in the people list
+
+function nearEnoughToPoke(u) {
+  return !!u && canTalk({ x: myPos.x, y: myPos.y }, u, POKE_RADIUS);
+}
+
+// called every frame: grey out the buttons of people who are too far away
+function refreshPokeButtons() {
+  Object.entries(pokeButtons).forEach(([id, btn]) => {
+    const u = usersInRoom[id];
+    const near = nearEnoughToPoke(u);
+    btn.disabled = !near;
+    btn.title = near ? `Poke ${u ? u.name : ''}` : 'Too far away - walk closer to poke';
+  });
+}
+
 function sendPoke(userId, name) {
+  if (!nearEnoughToPoke(usersInRoom[userId])) { toast('Walk closer to poke them 👋'); return; }
   const now = performance.now();
   if (now - lastPokeSent < 3000) { toast('Wait a moment before poking again.'); return; }
   lastPokeSent = now;

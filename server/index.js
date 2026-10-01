@@ -23,6 +23,7 @@ app.use(express.static(path.join(__dirname, '..', 'public')));
 const users = {};
 
 const PROXIMITY_RADIUS = 140; // px, avatars closer than this auto-connect video
+const POKE_RADIUS = 200; // a bit wider than the video circle: arm's length
 const STATUSES = ['online', 'in-meeting', 'focus', 'away'];
 
 function usersInRoom(room) {
@@ -210,6 +211,9 @@ io.on('connection', (socket) => {
     const from = users[socket.id];
     const target = users[to];
     if (!from || !target || to === socket.id || from.room !== target.room) return;
+    // must be close enough to reach them - same rule as the video circle, so
+    // you can't poke someone across the office or through a meeting room wall
+    if (!canTalk(from, target, POKE_RADIUS)) return;
     const now = Date.now();
     if (now - (from.lastPoke || 0) < 3000) return;
     from.lastPoke = now;
