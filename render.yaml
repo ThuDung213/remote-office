@@ -6,6 +6,8 @@ services:
     name: remote-office
     runtime: node
     plan: free # gói miễn phí: ngủ sau 15 phút không ai vào
+    region: singapore # gần Việt Nam nhất, nên vào nhanh hơn
+    branch: master
     buildCommand: npm install
     startCommand: npm start
     envVars:
