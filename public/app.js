@@ -64,12 +64,12 @@ function buildCharacterPicker() {
   };
   const swatch = (v) => { const el = document.createElement('div'); el.className = 'color-swatch'; el.style.background = v; return el; };
   const button = (text) => (v) => { const el = document.createElement('button'); el.type = 'button'; el.className = 'style-btn'; el.textContent = text(v); return el; };
-  row('Màu da', 'skin', CHARACTER_OPTIONS.skin, swatch);
-  row('Kiểu tóc', 'hairStyle', CHARACTER_OPTIONS.hairStyle, button((v) => HAIR_STYLE_NAMES[v]));
-  row('Màu tóc / mũ', 'hairColor', CHARACTER_OPTIONS.hairColor, swatch);
-  row('Áo', 'shirt', CHARACTER_OPTIONS.shirt, swatch);
-  row('Quần', 'pants', CHARACTER_OPTIONS.pants, swatch);
-  row('Kính', 'glasses', [false, true], button((v) => (v ? 'Có' : 'Không')));
+  row('Skin', 'skin', CHARACTER_OPTIONS.skin, swatch);
+  row('Hair', 'hairStyle', CHARACTER_OPTIONS.hairStyle, button((v) => HAIR_STYLE_NAMES[v]));
+  row('Hair / cap colour', 'hairColor', CHARACTER_OPTIONS.hairColor, swatch);
+  row('Shirt', 'shirt', CHARACTER_OPTIONS.shirt, swatch);
+  row('Trousers', 'pants', CHARACTER_OPTIONS.pants, swatch);
+  row('Glasses', 'glasses', [false, true], button((v) => (v ? 'Yes' : 'No')));
 
   lookChanged();
 }
@@ -124,7 +124,7 @@ async function api(method, url, body) {
     body: body ? JSON.stringify(body) : undefined
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || 'Có lỗi xảy ra, thử lại nhé.');
+  if (!res.ok) throw new Error(data.error || 'Something went wrong, please try again.');
   return data;
 }
 
@@ -141,8 +141,8 @@ function setAuthMode(mode) {
   const login = document.getElementById('auth-login');
   login.type = mode === 'register' ? 'email' : 'text';
   login.autocomplete = mode === 'register' ? 'email' : 'username';
-  document.getElementById('auth-login-label').textContent = mode === 'register' ? 'Email' : 'Email (hoặc tên đăng nhập cũ)';
-  document.getElementById('auth-submit').textContent = mode === 'register' ? 'Tạo tài khoản' : 'Đăng nhập';
+  document.getElementById('auth-login-label').textContent = mode === 'register' ? 'Email' : 'Email (or an old username)';
+  document.getElementById('auth-submit').textContent = mode === 'register' ? 'Sign up' : 'Log in';
   document.getElementById('auth-password').autocomplete = mode === 'register' ? 'new-password' : 'current-password';
   document.getElementById('auth-error').textContent = '';
 }
@@ -203,7 +203,7 @@ document.getElementById('name-input').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') joinOffice();
 });
 
-// "Vào văn phòng" / "Lưu" button on the character step
+// "Enter the office" / "Save" button on the character step
 async function joinOffice() {
   const btn = document.getElementById('join-btn');
   btn.disabled = true;
@@ -240,11 +240,11 @@ function enterOffice() {
   requestAnimationFrame(loop);
 }
 
-// "Đổi nhân vật" in the top bar: back to the character step, office keeps running
+// "Change character" in the top bar: back to the character step, office keeps running
 document.getElementById('edit-character').addEventListener('click', () => {
   keys = {}; // don't keep walking while the office is hidden
   showProfileStep(myProfile);
-  document.getElementById('join-btn').textContent = 'Lưu và quay lại';
+  document.getElementById('join-btn').textContent = 'Save and go back';
   document.getElementById('app').classList.add('hidden');
   document.getElementById('join-screen').classList.remove('hidden');
   startPreview();
@@ -279,7 +279,7 @@ function initSocket() {
 
   // this account was opened in another tab or device
   socket.on('replaced', () => {
-    alert('Bạn vừa vào văn phòng từ một tab hoặc thiết bị khác, nên tab này đã bị ngắt.');
+    alert('You entered the office from another tab or device, so this tab was disconnected.');
   });
 
   socket.on('room-state', (list) => {
@@ -361,10 +361,10 @@ function updatePrivateBanner() {
   if (!area) return;
   banner.innerHTML = '';
   const title = document.createElement('b');
-  title.textContent = `🔒 ${area.label} · Riêng tư`;
+  title.textContent = `🔒 ${area.label} · Private`;
   banner.append(title, others
-    ? ` — bạn và ${others} người trong phòng nghe thấy nhau, người bên ngoài không nghe được`
-    : ' — chưa có ai khác. Người bên ngoài không nghe thấy bạn');
+    ? ` — you and ${others} other${others > 1 ? 's' : ''} in here can hear each other; nobody outside can`
+    : ' — nobody else is here yet. People outside cannot hear you');
 }
 
 // ---------- Room tabs ----------
@@ -419,7 +419,7 @@ function renderUserList() {
     const dot = document.createElement('div');
     dot.className = 'dot ' + (u.status || 'online');
     const label = document.createElement('span');
-    label.textContent = u.name + (u.id === myId ? ' (bạn)' : '');
+    label.textContent = u.name + (u.id === myId ? ' (you)' : '');
     li.appendChild(swatch);
     li.appendChild(dot);
     li.appendChild(label);
@@ -463,7 +463,7 @@ function imageRect(left, top, right, bottom) {
 const ZONES = [
   {
     id: 'main',
-    label: 'Sảnh chính',
+    label: 'Main Hall',
     x: 150,
     y: 150,
     image: 'maps/office_2.png',
@@ -474,11 +474,11 @@ const ZONES = [
     //  stand  = where you are put when you stand up (must be free floor)
     //  screen = (desks only) the monitor that turns on - and you "work"
     seats: [
-      // bàn làm việc
+      // desks
       { x: 395, y: 225, facing: 'up', stand: { x: 395, y: 310 }, screen: { x: 342, y: 70, w: 100, h: 36 } },
       { x: 763, y: 225, facing: 'up', stand: { x: 763, y: 298 }, screen: { x: 716, y: 70, w: 100, h: 36 } },
       { x: 1133, y: 225, facing: 'up', stand: { x: 1133, y: 310 }, screen: { x: 1084, y: 70, w: 100, h: 36 } },
-      // bàn họp giữa phòng: 3 ghế trên, 3 ghế dưới, 2 ghế hai đầu
+      // meeting table: 3 chairs above, 3 below, 1 at each end
       { x: 650, y: 352, facing: 'down', stand: { x: 650, y: 298 } },
       { x: 763, y: 352, facing: 'down', stand: { x: 763, y: 298 } },
       { x: 880, y: 352, facing: 'down', stand: { x: 880, y: 298 } },
@@ -487,7 +487,7 @@ const ZONES = [
       { x: 880, y: 555, facing: 'up', stand: { x: 880, y: 622 } },
       { x: 563, y: 460, facing: 'right', stand: { x: 508, y: 460 } },
       { x: 967, y: 460, facing: 'left', stand: { x: 1022, y: 460 } },
-      // sofa và ghế bành
+      // sofa and armchair
       { x: 285, y: 660, facing: 'down', stand: { x: 495, y: 650 } },
       { x: 375, y: 660, facing: 'down', stand: { x: 495, y: 650 } },
       { x: 180, y: 790, facing: 'right', stand: { x: 262, y: 875 } },
@@ -495,22 +495,22 @@ const ZONES = [
     ],
     // solid furniture, measured on the 1536x1024 picture (left, top, right, bottom)
     obstacles: [
-      imageRect(55, 60, 160, 215),     // cây góc trên trái
-      imageRect(262, 85, 522, 200),    // bàn làm việc 1 (ghế bên dưới để ngồi)
-      imageRect(635, 85, 897, 200),    // bàn làm việc 2
-      imageRect(1012, 85, 1272, 200),  // bàn làm việc 3
-      imageRect(1370, 40, 1478, 218),  // cây góc trên phải
-      imageRect(92, 325, 235, 520),    // cây lá to bên trái
-      imageRect(545, 325, 985, 590),   // bàn họp + ghế
-      imageRect(1250, 360, 1465, 550), // máy photocopy + cây
-      imageRect(62, 605, 118, 725),    // đèn cây
-      imageRect(125, 590, 462, 728),   // sofa - phần ngang
-      imageRect(125, 590, 237, 885),   // sofa - phần dọc
-      imageRect(290, 735, 488, 840),   // bàn trà
-      imageRect(493, 775, 625, 912),   // ghế bành
-      imageRect(45, 745, 135, 895),    // cây góc dưới trái
-      imageRect(825, 655, 1292, 910),  // quầy cà phê + bình nước
-      imageRect(1380, 675, 1500, 875)  // cây góc dưới phải
+      imageRect(55, 60, 160, 215),     // plant, top left
+      imageRect(262, 85, 522, 200),    // desk 1 (chair below it is sittable)
+      imageRect(635, 85, 897, 200),    // desks 2
+      imageRect(1012, 85, 1272, 200),  // desks 3
+      imageRect(1370, 40, 1478, 218),  // plant, top right
+      imageRect(92, 325, 235, 520),    // big leafy plant on the left
+      imageRect(545, 325, 985, 590),   // meeting table + chairs
+      imageRect(1250, 360, 1465, 550), // copier + plant
+      imageRect(62, 605, 118, 725),    // floor lamp
+      imageRect(125, 590, 462, 728),   // sofa - horizontal part
+      imageRect(125, 590, 237, 885),   // sofa - vertical part
+      imageRect(290, 735, 488, 840),   // coffee table
+      imageRect(493, 775, 625, 912),   // armchair
+      imageRect(45, 745, 135, 895),    // plant, bottom left
+      imageRect(825, 655, 1292, 910),  // coffee counter + water cooler
+      imageRect(1380, 675, 1500, 875)  // plant, bottom right
     ]
   },
   // 3 small meeting rooms side by side, 30px walkway between them.
@@ -519,32 +519,32 @@ const ZONES = [
   ...PRIVATE_AREAS.map((area) => ({ ...area, private: true, get seats() { return meetingRoomSeats(); } })),
   {
     id: 'lounge',
-    label: 'Góc thư giãn',
+    label: 'Lounge',
     x: 1250,
     y: 1000,
     image: 'maps/lounge.png',
     scale: MAIN_K,
-    // image pixels, like Sảnh chính. `play: true` = hands busy with a game controller
+    // image pixels, like the Main Hall. `play: true` = hands busy with a game controller
     seats: [
-      { x: 520, y: 232, facing: 'up', stand: { x: 520, y: 295 }, play: true },    // 0 ghế máy arcade
-      { x: 690, y: 228, facing: 'up', stand: { x: 690, y: 305 }, play: true },    // 1 ghế lười xanh trước TV
-      { x: 802, y: 228, facing: 'up', stand: { x: 802, y: 305 }, play: true },    // 2 ghế lười cam trước TV
-      { x: 620, y: 392, facing: 'down', stand: { x: 620, y: 305 } },              // 3-5 sofa trên
+      { x: 520, y: 232, facing: 'up', stand: { x: 520, y: 295 }, play: true },    // 0 arcade stool
+      { x: 690, y: 228, facing: 'up', stand: { x: 690, y: 305 }, play: true },    // 1 blue beanbag in front of the TV
+      { x: 802, y: 228, facing: 'up', stand: { x: 802, y: 305 }, play: true },    // 2 orange beanbag in front of the TV
+      { x: 620, y: 392, facing: 'down', stand: { x: 620, y: 305 } },              // 3-5 top sofa
       { x: 690, y: 392, facing: 'down', stand: { x: 690, y: 305 } },
       { x: 760, y: 392, facing: 'down', stand: { x: 760, y: 305 } },
-      { x: 488, y: 500, facing: 'right', stand: { x: 400, y: 505 } },             // 6 ghế bành trái
-      { x: 892, y: 500, facing: 'left', stand: { x: 985, y: 505 } },              // 7 ghế bành phải
-      { x: 650, y: 640, facing: 'up', stand: { x: 650, y: 735 } },                // 8-9 sofa dưới
+      { x: 488, y: 500, facing: 'right', stand: { x: 400, y: 505 } },             // 6 left armchair
+      { x: 892, y: 500, facing: 'left', stand: { x: 985, y: 505 } },              // 7 right armchair
+      { x: 650, y: 640, facing: 'up', stand: { x: 650, y: 735 } },                // 8-9 bottom sofa
       { x: 745, y: 640, facing: 'up', stand: { x: 745, y: 735 } },
-      { x: 1316, y: 228, facing: 'down', stand: { x: 1175, y: 215 } },            // 10-13 bàn ăn tròn
+      { x: 1316, y: 228, facing: 'down', stand: { x: 1175, y: 215 } },            // 10-13 round dining table
       { x: 1222, y: 282, facing: 'right', stand: { x: 1170, y: 282 } },
       { x: 1390, y: 285, facing: 'left', stand: { x: 1450, y: 285 } },
       { x: 1300, y: 368, facing: 'up', stand: { x: 1300, y: 430 } },
-      { x: 240, y: 775, facing: 'down', stand: { x: 240, y: 700 } },              // 14 ghế lười xanh đọc sách
-      { x: 198, y: 885, facing: 'down', stand: { x: 198, y: 990 } },              // 15 ghế lười xanh lá
-      { x: 385, y: 805, facing: 'down', stand: { x: 490, y: 805 } },              // 16 ghế bành đọc sách
-      { x: 1155, y: 850, facing: 'down', stand: { x: 1155, y: 965 } },            // 17 võng
-      { x: 1345, y: 870, facing: 'down', stand: { x: 1345, y: 990 } }             // 18 ghế nằm
+      { x: 240, y: 775, facing: 'down', stand: { x: 240, y: 700 } },              // 14 blue reading beanbag
+      { x: 198, y: 885, facing: 'down', stand: { x: 198, y: 990 } },              // 15 green beanbag
+      { x: 385, y: 805, facing: 'down', stand: { x: 490, y: 805 } },              // 16 reading armchair
+      { x: 1155, y: 850, facing: 'down', stand: { x: 1155, y: 965 } },            // 17 hammock
+      { x: 1345, y: 870, facing: 'down', stand: { x: 1345, y: 990 } }             // 18 lounger
     ],
     // things that move on top of the picture (image pixels)
     effects: [
@@ -554,34 +554,34 @@ const ZONES = [
       { type: 'glow', x: 200, y: 672, r: 110 }                      // reading lamp
     ],
     obstacles: [
-      imageRect(48, 68, 205, 248),     // bi lắc
-      imageRect(245, 65, 413, 255),    // bóng bàn
-      imageRect(470, 45, 570, 212),    // máy arcade
-      imageRect(635, 40, 958, 180),    // kệ TV + cây
-      imageRect(643, 190, 850, 272),   // 2 ghế lười trước TV
-      imageRect(1068, 22, 1530, 192),  // tủ lạnh, lò vi sóng, kệ snack, cây
-      imageRect(1240, 238, 1368, 328), // bàn ăn tròn
-      imageRect(545, 335, 835, 450),   // sofa trên
-      imageRect(435, 445, 540, 570),   // ghế bành trái
-      imageRect(840, 445, 945, 570),   // ghế bành phải
-      imageRect(620, 475, 762, 572),   // bàn trà
-      imageRect(583, 598, 810, 695),   // sofa dưới
-      imageRect(0, 535, 105, 870),     // kệ sách + cây
-      imageRect(22, 845, 110, 980),    // cây góc dưới trái
-      imageRect(130, 740, 178, 792),   // chân đèn đọc sách
-      imageRect(180, 722, 300, 832),   // ghế lười xanh
-      imageRect(140, 835, 257, 942),   // ghế lười xanh lá
-      imageRect(262, 832, 327, 898),   // bàn nhỏ
-      imageRect(328, 742, 448, 882),   // ghế bành đọc sách
-      imageRect(945, 745, 1030, 900),  // cây cạnh võng
-      imageRect(1055, 640, 1215, 752), // 2 chậu cây cạnh bể cá
-      imageRect(1212, 598, 1363, 762), // bể cá
-      imageRect(1372, 610, 1447, 755), // đàn guitar
-      imageRect(1440, 530, 1525, 670), // cây góc phải
-      imageRect(1030, 785, 1280, 925), // võng
-      imageRect(1280, 810, 1412, 955), // ghế nằm
-      imageRect(1385, 880, 1440, 965), // bàn nhỏ có cây
-      imageRect(1415, 775, 1505, 890)  // cây góc dưới phải
+      imageRect(48, 68, 205, 248),     // foosball table
+      imageRect(245, 65, 413, 255),    // ping pong table
+      imageRect(470, 45, 570, 212),    // arcade machine
+      imageRect(635, 40, 958, 180),    // TV unit + plant
+      imageRect(643, 190, 850, 272),   // 2 beanbags in front of the TV
+      imageRect(1068, 22, 1530, 192),  // fridge, microwave, snack shelf, plant
+      imageRect(1240, 238, 1368, 328), // round dining table
+      imageRect(545, 335, 835, 450),   // top sofa
+      imageRect(435, 445, 540, 570),   // left armchair
+      imageRect(840, 445, 945, 570),   // right armchair
+      imageRect(620, 475, 762, 572),   // coffee table
+      imageRect(583, 598, 810, 695),   // bottom sofa
+      imageRect(0, 535, 105, 870),     // bookshelf + plant
+      imageRect(22, 845, 110, 980),    // plant, bottom left
+      imageRect(130, 740, 178, 792),   // reading lamp base
+      imageRect(180, 722, 300, 832),   // blue beanbag
+      imageRect(140, 835, 257, 942),   // green beanbag
+      imageRect(262, 832, 327, 898),   // small table
+      imageRect(328, 742, 448, 882),   // reading armchair
+      imageRect(945, 745, 1030, 900),  // plant next to the hammock
+      imageRect(1055, 640, 1215, 752), // 2 plants beside the aquarium
+      imageRect(1212, 598, 1363, 762), // aquarium
+      imageRect(1372, 610, 1447, 755), // guitar
+      imageRect(1440, 530, 1525, 670), // plant, right corner
+      imageRect(1030, 785, 1280, 925), // hammock
+      imageRect(1280, 810, 1412, 955), // lounger
+      imageRect(1385, 880, 1440, 965), // small table with a plant
+      imageRect(1415, 775, 1505, 890)  // plant, bottom right
     ]
   }
 ];
@@ -1019,30 +1019,30 @@ function updateMotionStates(dt) {
 // Decor objects are flat top-down pixel icons (bird's-eye view), same
 // footprint math as before - only the rendering style changed.
 // ---------- Courtyard (the ground between rooms) ----------
-// World coordinates. Rooms: Sảnh chính 150..1050 x 150..750,
-// Phòng họp A 1250..2150 x 150..750, Góc thư giãn 1250..2150 x 1000..1600.
+// World coordinates. Rooms: Main Hall 150..1050 x 150..750,
+// Meeting rooms 1250..2150 x 150..750, Lounge 1250..2150 x 1000..1600.
 // Paths are flat (painted into the ground texture, you walk on them);
 // everything in YARD_DECOR is solid.
 const YARD_PATHS = [
-  { x: 1100, y: 0, w: 100, h: 1800 }, // lối dọc giữa các phòng
-  { x: 0, y: 825, w: 2400, h: 100 }   // lối ngang
+  { x: 1100, y: 0, w: 100, h: 1800 }, // vertical walkway between rooms
+  { x: 0, y: 825, w: 2400, h: 100 }   // horizontal walkway
 ];
 const YARD_DECOR = [
   // (the bottom-left corner is the park: see park.js)
-  // đèn dọc lối ngang
+  // lamps along the horizontal walkway
   { type: 'lamp', x: 300, y: 800 },
   { type: 'lamp', x: 700, y: 800 },
   { type: 'lamp', x: 1600, y: 800 },
   { type: 'lamp', x: 2000, y: 800 },
-  // đèn dọc lối dọc
+  // lamps along the vertical walkway
   { type: 'lamp', x: 1075, y: 350 },
   { type: 'lamp', x: 1075, y: 650 },
   { type: 'lamp', x: 1225, y: 1200 },
   { type: 'lamp', x: 1225, y: 1500 },
-  // bồn cây
+  // planters
   { type: 'planter', x: 1350, y: 55, w: 160, h: 50 },
   { type: 'planter', x: 1880, y: 55, w: 160, h: 50 },
-  // cây to
+  // big trees
   { type: 'tree', x: 2290, y: 320, r: 48 },
   { type: 'tree', x: 2280, y: 1250, r: 46 },
   { type: 'tree', x: 2300, y: 1660, r: 42 },
@@ -1180,13 +1180,13 @@ function roomDecor(roomId) {
     ];
   }
   return [
-    { type: 'desk', x: 60, y: 380, w: 150, h: 90, label: 'Bàn làm việc 1' },
-    { type: 'desk', x: 660, y: 380, w: 150, h: 90, label: 'Bàn làm việc 2' },
+    { type: 'desk', x: 60, y: 380, w: 150, h: 90, label: 'Desk 1' },
+    { type: 'desk', x: 660, y: 380, w: 150, h: 90, label: 'Desk 2' },
     { type: 'plant', x: 40, y: 470, r: 16 },
     { type: 'plant', x: 830, y: 470, r: 16 },
     { type: 'window', x: 340, y: 40, w: 220, h: 20 },
-    { type: 'printer', x: 440, y: 460, w: 60, h: 44, label: 'Máy in' },
-    { type: 'coffee', x: 780, y: 200, w: 46, h: 46, label: 'Máy pha cà phê' }
+    { type: 'printer', x: 440, y: 460, w: 60, h: 44, label: 'Printer' },
+    { type: 'coffee', x: 780, y: 200, w: 46, h: 46, label: 'Coffee machine' }
   ];
 }
 
@@ -1438,7 +1438,7 @@ function drawZone(zone, ts) {
     const w = ctx.measureText(`🔒 ${zone.label}`).width;
     ctx.font = '12px sans-serif';
     ctx.fillStyle = 'rgba(106,76,180,0.95)';
-    const count = inside ? `· ${inside} người ` : '';
+    const count = inside ? `· ${inside} ${inside > 1 ? 'people' : 'person'} ` : '';
     ctx.fillText(count, zone.x + 10 + w, zone.y - 10);
     ctx.fillStyle = badge.color;
     ctx.fillText(`· ${badge.text}`, zone.x + 10 + w + ctx.measureText(count).width, zone.y - 10);
@@ -2018,7 +2018,7 @@ function drawDecor(z, ts) {
 function drawSeatHint() {
   let text, x, y;
   if (mySeat) {
-    text = 'Nhấn E để đứng dậy';
+    text = 'Press E to stand up';
     x = myPos.x; y = myPos.y + CHAR_FEET_OFFSET + 22;
   } else {
     if (myItem && myItem.stage === 'making') return; // the "being made" bubble is shown there
@@ -2026,9 +2026,9 @@ function drawSeatHint() {
     const near = stationNearMe();
     const seatDist = seat ? Math.hypot(seat.stand.x - myPos.x, seat.stand.y - myPos.y) : Infinity;
     if (near && near.dist <= seatDist) {
-      text = near.station.menu === 'coffee' ? 'Nhấn E để gọi đồ uống ☕' : 'Nhấn E để lấy đồ ăn 🍪';
+      text = near.station.menu === 'coffee' ? 'Press E to order a drink ☕' : 'Press E to grab a snack 🍪';
     } else if (seat) {
-      text = seat.working ? 'Nhấn E để ngồi làm việc' : 'Nhấn E để ngồi';
+      text = seat.working ? 'Press E to sit and work' : 'Press E to sit down';
     } else {
       return;
     }
@@ -2340,7 +2340,7 @@ function ensureLocalStream() {
     if (!navigator.mediaDevices) {
       // browsers only allow camera/mic on https:// or http://localhost
       document.getElementById('cam-status').textContent =
-        'Trình duyệt chặn camera/mic vì trang không chạy trên https hoặc localhost';
+        'The browser blocked camera/mic because this page is not on https or localhost';
       return localStream;
     }
     // Ask for both in ONE request, so the browser shows a single permission popup
@@ -2408,13 +2408,13 @@ function refreshMediaUI() {
   micBtn.textContent = media.mic ? '🎤 Mic' : '🔇 Mic';
   const cover = document.getElementById('local-cam-off');
   cover.classList.toggle('hidden', !!(media.cam && currentTrack('video')));
-  cover.textContent = !media.cam ? '📷 Camera đang tắt'
-    : localStream ? '📷 Không mở được camera'
-    : '📷 Camera sẵn sàng — bấm ⚙️ để xem thử';
+  cover.textContent = !media.cam ? '📷 Camera is off'
+    : localStream ? '📷 Camera could not start'
+    : '📷 Camera ready — click ⚙️ to preview';
   let status;
-  if (!localStream) status = 'Camera/mic chỉ kết nối khi bạn lại gần người khác';
-  else if ((media.mic && !currentTrack('audio')) || (media.cam && !currentTrack('video'))) status = 'Không mở được camera/mic — kiểm tra quyền của trình duyệt';
-  else status = `Mic ${media.mic ? 'bật' : 'tắt'} · Camera ${media.cam ? 'bật' : 'tắt'}`;
+  if (!localStream) status = 'Camera and mic only connect when you are near someone';
+  else if ((media.mic && !currentTrack('audio')) || (media.cam && !currentTrack('video'))) status = 'Camera/mic could not start — check your browser permissions';
+  else status = `Mic ${media.mic ? 'on' : 'off'} · Camera ${media.cam ? 'on' : 'off'}`;
   document.getElementById('cam-status').textContent = status;
 }
 

@@ -105,13 +105,13 @@ function authRouter({ cleanLook }) {
     const { password, displayName } = req.body || {};
     const email = cleanEmail(req.body && req.body.email);
     if (!validEmail(email)) {
-      return res.status(400).json({ error: 'Email không hợp lệ.' });
+      return res.status(400).json({ error: 'That email address does not look right.' });
     }
     if (typeof password !== 'string' || password.length < 8 || password.length > 200) {
-      return res.status(400).json({ error: 'Mật khẩu cần ít nhất 8 ký tự.' });
+      return res.status(400).json({ error: 'Password must be at least 8 characters.' });
     }
     if (q.accountByEmail.get(email)) {
-      return res.status(409).json({ error: 'Email này đã có tài khoản. Hãy đăng nhập.' });
+      return res.status(409).json({ error: 'That email already has an account. Please log in.' });
     }
     const username = usernameFromEmail(email);
     const name = cleanDisplayName(displayName) || email.split('@')[0];
@@ -124,13 +124,13 @@ function authRouter({ cleanLook }) {
     const { password } = req.body || {};
     const login = String((req.body && (req.body.login || req.body.username)) || '').trim();
     if (tooManyFailures(req.ip)) {
-      return res.status(429).json({ error: 'Sai quá nhiều lần. Thử lại sau 15 phút.' });
+      return res.status(429).json({ error: 'Too many failed attempts. Try again in 15 minutes.' });
     }
     const account = login && findAccount(login);
     if (!account || typeof password !== 'string' || !checkPassword(password, account.password_hash)) {
       recordFailure(req.ip);
       // same message either way, so nobody can probe which usernames exist
-      return res.status(401).json({ error: 'Sai email hoặc mật khẩu.' });
+      return res.status(401).json({ error: 'Wrong email or password.' });
     }
     q.deleteExpiredSessions.run(Date.now());
     startSession(req, res, account.id);
@@ -146,18 +146,18 @@ function authRouter({ cleanLook }) {
 
   router.get('/me', (req, res) => {
     const account = accountFromCookie(req.headers.cookie);
-    if (!account) return res.status(401).json({ error: 'Chưa đăng nhập' });
+    if (!account) return res.status(401).json({ error: 'Not logged in' });
     res.json(publicProfile(account));
   });
 
   // save display name + character look (+ email, for old accounts made before emails)
   router.put('/me', (req, res) => {
     const account = accountFromCookie(req.headers.cookie);
-    if (!account) return res.status(401).json({ error: 'Chưa đăng nhập' });
+    if (!account) return res.status(401).json({ error: 'Not logged in' });
     const email = cleanEmail(req.body && req.body.email);
     if (email && !account.email) {
-      if (!validEmail(email)) return res.status(400).json({ error: 'Email không hợp lệ.' });
-      if (q.accountByEmail.get(email)) return res.status(409).json({ error: 'Email này đã thuộc tài khoản khác.' });
+      if (!validEmail(email)) return res.status(400).json({ error: 'That email address does not look right.' });
+      if (q.accountByEmail.get(email)) return res.status(409).json({ error: 'That email belongs to another account.' });
       q.setEmail.run(email, account.id);
     }
     const name = cleanDisplayName(req.body && req.body.displayName) || account.display_name;
@@ -172,7 +172,7 @@ function authRouter({ cleanLook }) {
 // for other routers: the logged-in account, or answer 401
 function requireAccount(req, res, next) {
   const account = accountFromCookie(req.headers.cookie);
-  if (!account) return res.status(401).json({ error: 'Chưa đăng nhập' });
+  if (!account) return res.status(401).json({ error: 'Not logged in' });
   req.account = account;
   next();
 }

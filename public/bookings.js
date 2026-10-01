@@ -1,5 +1,5 @@
 // ---------- Meeting room bookings (browser side) ----------
-// The "📅 Đặt phòng họp" window, the room status on the map, the invisible
+// The "📅 Book a room" window, the room status on the map, the invisible
 // wall around booked rooms, and the password prompt at the door.
 // The server (server/bookings.js) makes the real decisions; this file shows them.
 //
@@ -25,8 +25,8 @@ function dayLabel(ms) {
   const d = new Date(ms);
   const today = new Date();
   const tomorrow = new Date(Date.now() + 86400000);
-  if (ymd(d) === ymd(today)) return 'Hôm nay';
-  if (ymd(d) === ymd(tomorrow)) return 'Ngày mai';
+  if (ymd(d) === ymd(today)) return 'Today';
+  if (ymd(d) === ymd(tomorrow)) return 'Tomorrow';
   return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}`;
 }
 
@@ -59,8 +59,8 @@ function dialogOpen() {
 function roomBadge(roomId) {
   const st = roomStatus[roomId];
   if (!st) return { text: '…', color: 'rgba(107,116,136,0.95)', outline: null };
-  if (!st.booked) return { text: 'Chưa đặt lịch · đang khoá', color: 'rgba(107,116,136,0.95)', outline: 'rgba(107,116,136,0.8)' };
-  const when = st.startAt > Date.now() ? `bắt đầu ${hhmm(st.startAt)}` : `đến ${hhmm(st.endAt)}`;
+  if (!st.booked) return { text: 'Not booked · locked', color: 'rgba(107,116,136,0.95)', outline: 'rgba(107,116,136,0.8)' };
+  const when = st.startAt > Date.now() ? `starts ${hhmm(st.startAt)}` : `until ${hhmm(st.endAt)}`;
   return {
     text: `${st.canEnter ? '🟢' : '⛔'} ${st.title} · ${when}`,
     color: st.canEnter ? 'rgba(39,174,96,0.95)' : 'rgba(192,57,43,0.95)',
@@ -83,22 +83,22 @@ function openDoorPrompt(roomId) {
   bookBtn.classList.toggle('hidden', st.booked);
   if (!st.booked) {
     // locked because nobody booked it
-    document.getElementById('door-title').textContent = `🔒 ${roomLabel(roomId)} chưa được đặt lịch`;
-    document.getElementById('door-info').textContent = 'Phòng họp chỉ mở trong giờ đã đặt trước.';
-    document.getElementById('door-note').textContent = 'Đặt lịch bắt đầu từ bây giờ để vào phòng ngay.';
+    document.getElementById('door-title').textContent = `🔒 ${roomLabel(roomId)} is not booked`;
+    document.getElementById('door-info').textContent = 'Meeting rooms only open during a booking.';
+    document.getElementById('door-note').textContent = 'Book it starting now to go straight in.';
     document.getElementById('door-form').classList.add('hidden');
     modal.classList.remove('hidden');
     return;
   }
-  document.getElementById('door-title').textContent = `⛔ ${roomLabel(roomId)} đang có cuộc họp`;
+  document.getElementById('door-title').textContent = `⛔ ${roomLabel(roomId)} has a meeting in progress`;
   document.getElementById('door-info').textContent =
-    `“${st.title}” do ${st.organizerName} đặt, ${hhmm(st.startAt)}–${hhmm(st.endAt)}.`;
+    `“${st.title}”, booked by ${st.organizerName}, ${hhmm(st.startAt)}–${hhmm(st.endAt)}.`;
   const form = document.getElementById('door-form');
   const note = document.getElementById('door-note');
   form.classList.toggle('hidden', !st.hasPassword);
   note.textContent = st.hasPassword
-    ? 'Nhập mật khẩu người đặt phòng đã gửi cho bạn, hoặc nhờ họ mời bạn vào danh sách.'
-    : 'Phòng này chỉ dành cho thành viên được mời. Hãy nhờ người đặt phòng thêm bạn.';
+    ? 'Type the password the organizer gave you, or ask them to add you to the member list.'
+    : 'This room is for invited members only. Ask the organizer to add you.';
   document.getElementById('door-error').textContent = '';
   document.getElementById('door-password').value = '';
   form.dataset.bookingId = st.bookingId;
@@ -156,7 +156,7 @@ function renderMemberList() {
   box.innerHTML = '';
   const others = accountsCache.filter((a) => !myProfile || a.username !== myProfile.username);
   if (!others.length) {
-    box.textContent = 'Chưa có tài khoản nào khác để mời.';
+    box.textContent = 'There are no other accounts to invite yet.';
     return;
   }
   others
@@ -184,12 +184,12 @@ async function renderDaySchedule() {
   const date = document.getElementById('bk-date').value;
   if (!date) return;
   const dayStart = new Date(`${date}T00:00`).getTime();
-  box.textContent = 'Đang tải…';
+  box.textContent = 'Loading…';
   try {
     const list = (await api('GET', `/api/bookings?from=${dayStart}&to=${dayStart + 86400000}`)).filter((b) => b.roomId === roomId);
     box.innerHTML = '';
     if (!list.length) {
-      box.textContent = `${roomLabel(roomId)} còn trống cả ngày.`;
+      box.textContent = `${roomLabel(roomId)} is free all day.`;
       return;
     }
     list.forEach((b) => {
@@ -212,7 +212,7 @@ async function submitBooking(e) {
   const start = new Date(`${date}T${document.getElementById('bk-start').value}`).getTime();
   const end = new Date(`${date}T${document.getElementById('bk-end').value}`).getTime();
   if (!(end > start)) {
-    error.textContent = 'Giờ kết thúc phải sau giờ bắt đầu.';
+    error.textContent = 'The end time must be after the start time.';
     return;
   }
   btn.disabled = true;
@@ -239,12 +239,12 @@ async function submitBooking(e) {
 
 async function renderMyBookings() {
   const box = document.getElementById('bk-upcoming');
-  box.textContent = 'Đang tải…';
+  box.textContent = 'Loading…';
   try {
     const list = await api('GET', `/api/bookings?from=${Date.now()}`);
     box.innerHTML = '';
     if (!list.length) {
-      box.textContent = 'Chưa có lịch họp nào trong 7 ngày tới.';
+      box.textContent = 'No meetings booked in the next 7 days.';
       return;
     }
     list.forEach((b) => {
@@ -256,23 +256,23 @@ async function renderMyBookings() {
       const when = document.createElement('div');
       when.className = 'bk-when';
       const now = Date.now();
-      const live = b.start <= now && b.end > now ? ' · 🔴 đang diễn ra' : '';
+      const live = b.start <= now && b.end > now ? ' · 🔴 happening now' : '';
       when.textContent = `${roomLabel(b.roomId)} · ${dayLabel(b.start)} ${hhmm(b.start)}–${hhmm(b.end)}${live}`;
       const who = document.createElement('div');
       who.className = 'bk-when';
-      const access = [b.hasPassword ? '🔑 có mật khẩu' : null, b.members && b.members.length ? `👥 ${b.members.join(', ')}` : null]
+      const access = [b.hasPassword ? '🔑 password set' : null, b.members && b.members.length ? `👥 ${b.members.join(', ')}` : null]
         .filter(Boolean).join(' · ');
       who.textContent = b.mine
-        ? `Bạn đặt${access ? ' · ' + access : ''}`
-        : `${b.organizerName} đặt${b.invited ? ' · ✅ bạn được mời' : b.unlocked ? ' · 🔓 bạn đã nhập mật khẩu' : ''}`;
+        ? `Booked by you${access ? ' · ' + access : ''}`
+        : `Booked by ${b.organizerName}${b.invited ? ' · ✅ you are invited' : b.unlocked ? ' · 🔓 you unlocked it' : ''}`;
       info.append(title, when, who);
       row.appendChild(info);
       if (b.mine) {
         const cancel = document.createElement('button');
         cancel.type = 'button';
-        cancel.textContent = 'Huỷ';
+        cancel.textContent = 'Cancel';
         cancel.addEventListener('click', async () => {
-          if (!confirm(`Huỷ lịch “${b.title}”?`)) return;
+          if (!confirm(`Cancel the booking “${b.title}”?`)) return;
           try {
             await api('DELETE', `/api/bookings/${b.id}`);
             await refreshRoomStatus();
@@ -329,7 +329,7 @@ function initBookings() {
       });
       await refreshRoomStatus();
       closeDoorPrompt();
-      toast('🔓 Mật khẩu đúng, bạn có thể vào phòng.');
+      toast('🔓 Password accepted — you can go in now.');
     } catch (err) {
       document.getElementById('door-error').textContent = err.message;
     }
@@ -357,7 +357,7 @@ function initBookings() {
     mySeat = null;
     myPos = { x, y };
     refreshRoomStatus();
-    toast(`${roomLabel(roomId)} vừa bắt đầu một cuộc họp đã đặt trước, bạn đã được đưa ra ngoài.`);
+    toast(`A booked meeting just started in ${roomLabel(roomId)}, so you were moved outside.`);
   });
 
   socket.on('connect', refreshRoomStatus); // e.g. after the server restarted

@@ -19,7 +19,7 @@ const CHARACTER_OPTIONS = {
   pants: ['#2c3e50', '#1b2333', '#5d4037', '#7f8c8d', '#3b5b92', '#c8b08a']
 };
 const HAIR_STYLE_NAMES = {
-  short: 'Ngắn', long: 'Dài', bun: 'Búi', curly: 'Xoăn', spiky: 'Dựng', cap: 'Mũ lưỡi trai', bald: 'Trọc'
+  short: 'Short', long: 'Long', bun: 'Bun', curly: 'Curly', spiky: 'Spiky', cap: 'Cap', bald: 'Bald'
 };
 
 // Ready-made characters to pick from.

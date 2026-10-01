@@ -21,7 +21,7 @@ if (TURSO_URL) {
   try {
     db.prepare('SELECT 1').get(); // fail now, with a clear message, not later
   } catch (err) {
-    console.error('Không nối được tới Turso. Kiểm tra lại TURSO_DATABASE_URL và TURSO_AUTH_TOKEN trong file .env.');
+    console.error('Could not connect to Turso. Check TURSO_DATABASE_URL and TURSO_AUTH_TOKEN in your .env file.');
     throw err;
   }
   console.log('Database: Turso (cloud)');

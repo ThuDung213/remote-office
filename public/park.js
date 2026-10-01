@@ -189,7 +189,7 @@ function drawParkItem(d, ts) {
     ctx.fillStyle = '#fff6df';
     ctx.font = 'bold 11px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('🌳 Công viên', d.x, d.y - 37);
+    ctx.fillText('🌳 Park', d.x, d.y - 37);
     return;
   }
 

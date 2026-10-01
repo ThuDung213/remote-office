@@ -9,9 +9,9 @@
 //  - both outside every private area -> connected when close (proximity)
 (function (root) {
   const PRIVATE_AREAS = [
-    { id: 'meeting-a', label: 'Phòng họp A', x: 1250, y: 150, w: 280, h: 420 },
-    { id: 'meeting-b', label: 'Phòng họp B', x: 1560, y: 150, w: 280, h: 420 },
-    { id: 'meeting-c', label: 'Phòng họp C', x: 1870, y: 150, w: 280, h: 420 }
+    { id: 'meeting-a', label: 'Meeting Room A', x: 1250, y: 150, w: 280, h: 420 },
+    { id: 'meeting-b', label: 'Meeting Room B', x: 1560, y: 150, w: 280, h: 420 },
+    { id: 'meeting-c', label: 'Meeting Room C', x: 1870, y: 150, w: 280, h: 420 }
   ];
 
   function privateAreaAt(x, y) {

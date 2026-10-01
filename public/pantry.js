@@ -1,5 +1,5 @@
 // ---------- Food & drinks ----------
-// Walk up to the coffee counter (Sảnh chính) or the pantry (Góc thư giãn),
+// Walk up to the coffee counter (Main Hall) or the pantry (Lounge),
 // press E, pick something from the menu, wait while it's made, then your
 // character holds it and takes a sip / bite now and then. Everyone sees it.
 //
@@ -7,28 +7,28 @@
 
 const MENUS = {
   coffee: {
-    title: '☕ Quầy cà phê',
+    title: '☕ Coffee bar',
     items: [
-      { id: 'espresso', icon: '☕', name: 'Espresso', seconds: 3, hot: true, enjoy: 60, verb: 'Đang pha' },
-      { id: 'ca-phe-sua-da', icon: '🧋', name: 'Cà phê sữa đá', seconds: 4, enjoy: 180, verb: 'Đang pha' },
-      { id: 'bac-xiu', icon: '🥛', name: 'Bạc xỉu', seconds: 4, enjoy: 180, verb: 'Đang pha' },
-      { id: 'cappuccino', icon: '☕', name: 'Cappuccino', seconds: 5, hot: true, enjoy: 150, verb: 'Đang đánh sữa' },
-      { id: 'tra-dao', icon: '🍹', name: 'Trà đào cam sả', seconds: 4, enjoy: 180, verb: 'Đang pha' },
-      { id: 'tra-xanh', icon: '🍵', name: 'Trà xanh nóng', seconds: 3, hot: true, enjoy: 150, verb: 'Đang pha' },
-      { id: 'nuoc-loc', icon: '💧', name: 'Nước lọc', seconds: 1, enjoy: 45, verb: 'Đang rót' }
+      { id: 'espresso', icon: '☕', name: 'Espresso', seconds: 3, hot: true, enjoy: 60, verb: 'Brewing' },
+      { id: 'ca-phe-sua-da', icon: '🧋', name: 'Iced milk coffee', seconds: 4, enjoy: 180, verb: 'Brewing' },
+      { id: 'bac-xiu', icon: '🥛', name: 'White coffee', seconds: 4, enjoy: 180, verb: 'Brewing' },
+      { id: 'cappuccino', icon: '☕', name: 'Cappuccino', seconds: 5, hot: true, enjoy: 150, verb: 'Steaming milk for' },
+      { id: 'tra-dao', icon: '🍹', name: 'Peach lemongrass tea', seconds: 4, enjoy: 180, verb: 'Brewing' },
+      { id: 'tra-xanh', icon: '🍵', name: 'Hot green tea', seconds: 3, hot: true, enjoy: 150, verb: 'Brewing' },
+      { id: 'nuoc-loc', icon: '💧', name: 'Water', seconds: 1, enjoy: 45, verb: 'Pouring' }
     ]
   },
   pantry: {
     title: '🍪 Pantry',
     items: [
-      { id: 'banh-quy', icon: '🍪', name: 'Bánh quy', seconds: 1, enjoy: 45, verb: 'Đang lấy' },
-      { id: 'banh-ngot', icon: '🍰', name: 'Bánh kem', seconds: 2, enjoy: 120, verb: 'Đang cắt bánh' },
-      { id: 'banh-mi', icon: '🥐', name: 'Bánh sừng bò', seconds: 3, hot: true, enjoy: 90, verb: 'Đang hâm nóng' },
-      { id: 'mi-ly', icon: '🍜', name: 'Mì ly', seconds: 6, hot: true, enjoy: 240, verb: 'Đang nấu mì' },
-      { id: 'trai-cay', icon: '🍎', name: 'Trái cây', seconds: 1, enjoy: 90, verb: 'Đang lấy' },
-      { id: 'sua-chua', icon: '🍨', name: 'Sữa chua', seconds: 1, enjoy: 90, verb: 'Đang lấy' },
-      { id: 'tra-sua', icon: '🧋', name: 'Trà sữa', seconds: 3, enjoy: 240, verb: 'Đang lắc' },
-      { id: 'nuoc-ngot', icon: '🥤', name: 'Nước ngọt', seconds: 1, enjoy: 120, verb: 'Đang lấy' }
+      { id: 'banh-quy', icon: '🍪', name: 'Cookies', seconds: 1, enjoy: 45, verb: 'Grabbing' },
+      { id: 'banh-ngot', icon: '🍰', name: 'Cake slice', seconds: 2, enjoy: 120, verb: 'Cutting' },
+      { id: 'banh-mi', icon: '🥐', name: 'Croissant', seconds: 3, hot: true, enjoy: 90, verb: 'Warming up' },
+      { id: 'mi-ly', icon: '🍜', name: 'Instant noodles', seconds: 6, hot: true, enjoy: 240, verb: 'Cooking' },
+      { id: 'trai-cay', icon: '🍎', name: 'Fruit', seconds: 1, enjoy: 90, verb: 'Grabbing' },
+      { id: 'sua-chua', icon: '🍨', name: 'Yoghurt', seconds: 1, enjoy: 90, verb: 'Grabbing' },
+      { id: 'tra-sua', icon: '🧋', name: 'Bubble tea', seconds: 3, enjoy: 240, verb: 'Shaking' },
+      { id: 'nuoc-ngot', icon: '🥤', name: 'Soda', seconds: 1, enjoy: 120, verb: 'Grabbing' }
     ]
   }
 };
@@ -41,7 +41,7 @@ function formatDuration(sec) {
   const m = Math.floor(sec / 60), s = sec % 60;
   return m ? `${m}:${String(s).padStart(2, '0')}` : `${s}s`;
 }
-let finishedBubble = null; // { icon, until } - "Hết rồi 😋" for a moment
+let finishedBubble = null; // { icon, until } - "All gone 😋" for a moment
 
 // Counters you can order from. rect is in image pixels of that zone's picture.
 const STATIONS = [
@@ -136,7 +136,7 @@ function openMenu(station) {
     btn.querySelector('.menu-name').textContent = item.name;
     btn.querySelector('.menu-time').innerHTML = '';
     btn.querySelector('.menu-time').append(
-      `${item.hot ? '🔥 ' : ''}làm ${item.seconds}s`, document.createElement('br'), `⏱ ${formatDuration(item.enjoy)}`
+      `${item.hot ? '🔥 ' : ''}${item.seconds}s to make`, document.createElement('br'), `⏱ ${formatDuration(item.enjoy)}`
     );
     btn.addEventListener('click', () => orderItem(station, item));
     grid.appendChild(btn);
@@ -174,7 +174,7 @@ function refreshItemHud() {
     left = 1 - Math.min(1, (now - myItem.start) / (myItem.readyAt - myItem.start)); // bar fills up
   } else {
     const remaining = (myItem.until - now) / 1000;
-    text = `${item.icon} ${item.name} · còn ${formatDuration(remaining)}`;
+    text = `${item.icon} ${item.name} · ${formatDuration(remaining)} left`;
     left = remaining / item.enjoy; // bar empties as you eat/drink
   }
   const textEl = document.getElementById('item-hud-text');
@@ -182,7 +182,7 @@ function refreshItemHud() {
   const bar = document.getElementById('item-hud-bar');
   bar.style.width = `${Math.round((myItem.stage === 'making' ? 1 - left : left) * 100)}%`;
   bar.classList.toggle('making', myItem.stage === 'making');
-  document.getElementById('item-done').textContent = myItem.stage === 'making' ? 'Huỷ' : 'Xong';
+  document.getElementById('item-done').textContent = myItem.stage === 'making' ? 'Cancel' : 'Done';
 }
 
 // ---- drawing ----
@@ -192,7 +192,7 @@ function drawHeldItem(x, feetY, headTop, facing, sitting, itemState, isMe) {
     if (performance.now() > finishedBubble.until) { finishedBubble = null; return; }
     const y = headTop - 34;
     ctx.font = 'bold 11px sans-serif';
-    const text = `Hết rồi ${finishedBubble.icon} 😋`;
+    const text = `All gone ${finishedBubble.icon} 😋`;
     const w = ctx.measureText(text).width + 16;
     ctx.fillStyle = 'rgba(255,255,255,0.95)';
     roundRect(ctx, x - w / 2, y - 12, w, 22, 11);

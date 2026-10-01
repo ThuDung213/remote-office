@@ -147,19 +147,19 @@ function bookingsRouter({ onChange }) {
     const password = typeof body.password === 'string' ? body.password : '';
     const usernames = Array.isArray(body.members) ? body.members.slice(0, 50).map(String) : [];
 
-    if (!ROOM_IDS.includes(roomId)) return res.status(400).json({ error: 'Phòng họp không tồn tại.' });
-    if (!title) return res.status(400).json({ error: 'Hãy đặt tên cho cuộc họp.' });
-    if (!Number.isFinite(start) || !Number.isFinite(end)) return res.status(400).json({ error: 'Thời gian không hợp lệ.' });
-    if (start < now - 5 * 60 * 1000) return res.status(400).json({ error: 'Không thể đặt lịch trong quá khứ.' });
-    if (end - start < MIN_MINUTES * 60 * 1000) return res.status(400).json({ error: `Cuộc họp cần dài ít nhất ${MIN_MINUTES} phút.` });
-    if (end - start > MAX_HOURS * 3600 * 1000) return res.status(400).json({ error: `Mỗi lần đặt tối đa ${MAX_HOURS} tiếng.` });
-    if (start > now + MAX_DAYS_AHEAD * 24 * 3600 * 1000) return res.status(400).json({ error: `Chỉ đặt trước tối đa ${MAX_DAYS_AHEAD} ngày.` });
-    if (password && (password.length < 4 || password.length > 64)) return res.status(400).json({ error: 'Mật khẩu phòng dài 4–64 ký tự.' });
+    if (!ROOM_IDS.includes(roomId)) return res.status(400).json({ error: 'That meeting room does not exist.' });
+    if (!title) return res.status(400).json({ error: 'Please give the meeting a title.' });
+    if (!Number.isFinite(start) || !Number.isFinite(end)) return res.status(400).json({ error: 'That time is not valid.' });
+    if (start < now - 5 * 60 * 1000) return res.status(400).json({ error: 'You cannot book a time in the past.' });
+    if (end - start < MIN_MINUTES * 60 * 1000) return res.status(400).json({ error: `A meeting must be at least ${MIN_MINUTES} minutes long.` });
+    if (end - start > MAX_HOURS * 3600 * 1000) return res.status(400).json({ error: `A booking can be at most ${MAX_HOURS} hours long.` });
+    if (start > now + MAX_DAYS_AHEAD * 24 * 3600 * 1000) return res.status(400).json({ error: `You can only book up to ${MAX_DAYS_AHEAD} days ahead.` });
+    if (password && (password.length < 4 || password.length > 64)) return res.status(400).json({ error: 'Room password must be 4–64 characters.' });
     if (!password && usernames.length === 0) {
-      return res.status(400).json({ error: 'Hãy đặt mật khẩu hoặc mời ít nhất 1 thành viên (hoặc cả hai).' });
+      return res.status(400).json({ error: 'Set a password or invite at least 1 member (or both).' });
     }
     if (q.overlappingBookings.get(roomId, end, start)) {
-      return res.status(409).json({ error: 'Phòng đã có người đặt trong khoảng thời gian này.' });
+      return res.status(409).json({ error: 'That room is already booked for this time.' });
     }
 
     const result = q.createBooking.run(roomId, title, req.account.id, start, end, password ? hashPassword(password) : null, now);
@@ -174,8 +174,8 @@ function bookingsRouter({ onChange }) {
 
   router.delete('/bookings/:id', (req, res) => {
     const b = q.bookingById.get(Number(req.params.id));
-    if (!b) return res.status(404).json({ error: 'Không tìm thấy lịch này.' });
-    if (b.organizer_id !== req.account.id) return res.status(403).json({ error: 'Chỉ người đặt mới huỷ được.' });
+    if (!b) return res.status(404).json({ error: 'Booking not found.' });
+    if (b.organizer_id !== req.account.id) return res.status(403).json({ error: 'Only the organizer can cancel this booking.' });
     q.deleteBookingMembers.run(b.id);
     q.deleteBooking.run(b.id);
     changed();
@@ -185,13 +185,13 @@ function bookingsRouter({ onChange }) {
   // type the password of a running (or upcoming) booking to be let in
   router.post('/bookings/:id/unlock', (req, res) => {
     const b = q.bookingById.get(Number(req.params.id));
-    if (!b || b.end_at <= Date.now()) return res.status(404).json({ error: 'Cuộc họp này đã kết thúc.' });
-    if (!b.password_hash) return res.status(400).json({ error: 'Phòng này không dùng mật khẩu, chỉ thành viên được mời mới vào được.' });
-    if (tooManyTries(req.account.id)) return res.status(429).json({ error: 'Nhập sai quá nhiều lần. Thử lại sau 10 phút.' });
+    if (!b || b.end_at <= Date.now()) return res.status(404).json({ error: 'This meeting has already ended.' });
+    if (!b.password_hash) return res.status(400).json({ error: 'This room has no password — only invited members can enter.' });
+    if (tooManyTries(req.account.id)) return res.status(429).json({ error: 'Too many wrong tries. Try again in 10 minutes.' });
     const password = req.body && typeof req.body.password === 'string' ? req.body.password : '';
     if (!checkPassword(password, b.password_hash)) {
       recordWrongTry(req.account.id);
-      return res.status(403).json({ error: 'Sai mật khẩu phòng.' });
+      return res.status(403).json({ error: 'Wrong room password.' });
     }
     q.addBookingMember.run(b.id, req.account.id, 'password');
     changed();
