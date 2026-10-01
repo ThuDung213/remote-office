@@ -2282,16 +2282,46 @@ function playPokePing() {
   });
 }
 
-// the 👋 above someone's head, bouncing and fading out
+// How a poked person reacts, frame by frame:
+//  jump of fright -> topple over -> lie there a moment -> get back up.
+// Returns how much to lift and tilt the body, or null when nothing is going on.
+function pokeMotion(userId) {
+  const startedAt = pokes[userId];
+  if (!startedAt) return null;
+  const t = (performance.now() - startedAt) / POKE_MS;
+  if (t > 1) { delete pokes[userId]; return null; }
+  const FALL = 74; // degrees: lying on the floor
+  if (t < 0.12) {
+    // startled: a small hop and a fast shiver
+    return { lift: Math.sin((t / 0.12) * Math.PI) * 7, lean: Math.sin(t * Math.PI * 40) * 5 };
+  }
+  if (t < 0.32) {
+    const k = (t - 0.12) / 0.2;
+    return { lean: FALL * k * k, lift: 0 }; // tips over, faster and faster
+  }
+  if (t < 0.6) {
+    // on the floor, bouncing a tiny bit
+    return { lean: FALL - Math.sin((t - 0.32) * Math.PI * 10) * 2.5, lift: 0 };
+  }
+  if (t < 0.88) {
+    const k = (t - 0.6) / 0.28;
+    return { lean: FALL * (1 - k * k), lift: 0 }; // pushes itself back up
+  }
+  return { lean: Math.sin(t * Math.PI * 24) * 1.5, lift: 0 }; // still a bit shaky
+}
+
+// What floats over a poked person: ❗ at the fright, 💫 while on the floor,
+// 👋 from whoever poked them.
 function drawPokeWave(x, headTop, startedAt) {
   const t = (performance.now() - startedAt) / POKE_MS;
   if (t > 1) return;
+  const icon = t < 0.3 ? '❗' : t < 0.75 ? '💫' : '👋';
   ctx.save();
-  ctx.globalAlpha = t > 0.7 ? (1 - t) / 0.3 : 1;
+  ctx.globalAlpha = t > 0.8 ? (1 - t) / 0.2 : 1;
   ctx.font = '18px sans-serif';
   ctx.textAlign = 'center';
   const bounce = Math.abs(Math.sin(t * Math.PI * 4)) * 6;
-  ctx.fillText('👋', x, headTop - 20 - bounce);
+  ctx.fillText(icon, x, headTop - 20 - bounce);
   ctx.restore();
 }
 
@@ -2305,11 +2335,12 @@ function drawAvatar(x, y, look, name, isMe, status, motionState, muted, item, us
     ctx.beginPath(); ctx.ellipse(x, feetY, 16, 6, 0, 0, Math.PI * 2); ctx.stroke();
   }
 
-  // emote movement: jumping, dancing or shaking (public/emotes.js)
-  const em = emoteMotion(userId) || {};
-  const lift = em.lift || 0;
+  // body movement: being poked (falling over) wins over an emote
+  const move = pokeMotion(userId) || emoteMotion(userId) || {};
+  const lift = move.lift || 0;
   ctx.save();
-  if (em.lean) { ctx.translate(x, feetY); ctx.rotate(em.lean * Math.PI / 180); ctx.translate(-x, -feetY); }
+  // tilting happens around the feet, so the character topples like a skittle
+  if (move.lean) { ctx.translate(x, feetY); ctx.rotate(move.lean * Math.PI / 180); ctx.translate(-x, -feetY); }
   drawCharacter(ctx, x, feetY - lift, look, motionState);
   ctx.restore();
 
@@ -2344,9 +2375,8 @@ function drawAvatar(x, y, look, name, isMe, status, motionState, muted, item, us
   // food or drink in hand (see pantry.js)
   drawHeldItem(x, feetY, headTop, motionState.facing, motionState.sitting, item, isMe);
 
-  // someone just poked this person
-  const pokedAt = pokes[userId];
-  if (pokedAt) drawPokeWave(x, headTop, pokedAt);
+  // someone just poked this person (pokeMotion above makes them fall over)
+  if (pokes[userId]) drawPokeWave(x, headTop, pokes[userId]);
 
   // emote bubble (public/emotes.js)
   drawEmoteBubble(x, headTop - lift, userId);
