@@ -2,7 +2,9 @@
 const COLORS = ['#4f8cff', '#ff6b6b', '#2ecc71', '#f1c40f', '#9b59b6', '#1abc9c', '#e67e22'];
 const AVATAR_R = 18;
 const SPEED = 3.2;
-const MAP_W = 900, MAP_H = 600; // size of the canvas: the visible window onto the world
+let MAP_W = 900, MAP_H = 600;
+// Size of the canvas: the window onto the world. The office fills the browser
+// window, so these follow the window instead of being fixed (see fitCanvas).
 
 // ---------- State ----------
 let socket = null;
@@ -239,10 +241,55 @@ function enterOffice() {
   initEmotes();
   initMeetingView();
   initBookings();
+  initShell();
   requestAnimationFrame(loop);
 }
 
-// "Change character" in the top bar: back to the character step, office keeps running
+// ---------- Shell: the ☰ menu and the people panel ----------
+// There is no top bar any more. Everything that used to sit in it lives behind
+// the ☰ button, and the people list slides in over the office, so the map can
+// use the whole window.
+function initShell() {
+  const menu = document.getElementById('app-menu');
+  const menuBtn = document.getElementById('app-menu-btn');
+  const sidebar = document.getElementById('sidebar');
+  const peopleBtn = document.getElementById('toggle-people');
+
+  function showMenu(on) {
+    menu.classList.toggle('hidden', !on);
+    menuBtn.classList.toggle('active', on);
+    if (on) showPeople(false); // they share the same corner, so only one at a time
+  }
+  function showPeople(on) {
+    sidebar.classList.toggle('hidden', !on);
+    peopleBtn.classList.toggle('active', on);
+    if (on) menu.classList.add('hidden'), menuBtn.classList.remove('active');
+  }
+
+  menuBtn.addEventListener('click', () => showMenu(menu.classList.contains('hidden')));
+  peopleBtn.addEventListener('click', () => showPeople(sidebar.classList.contains('hidden')));
+  document.getElementById('close-people').addEventListener('click', () => showPeople(false));
+
+  // picking something from the menu closes it, like any other menu
+  menu.querySelectorAll('.menu-row, .room-tab').forEach((el) =>
+    el.addEventListener('click', () => showMenu(false))
+  );
+  // and so does clicking anywhere else on the office
+  document.addEventListener('mousedown', (e) => {
+    if (menu.classList.contains('hidden')) return;
+    if (!menu.contains(e.target) && e.target !== menuBtn && !menuBtn.contains(e.target)) showMenu(false);
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.repeat) return;
+    if (e.key === 'Escape') { showMenu(false); showPeople(false); return; }
+    if (e.key.toLowerCase() === 'p' && !menuOpenFor && !dialogOpen()) {
+      showPeople(sidebar.classList.contains('hidden'));
+    }
+  });
+}
+
+// "Change character" in the ☰ menu: back to the character step, office keeps running
 document.getElementById('edit-character').addEventListener('click', () => {
   keys = {}; // don't keep walking while the office is hidden
   showProfileStep(myProfile);
@@ -825,6 +872,23 @@ function initCanvas() {
     if (e.key.toLowerCase() === 'e') interact();
   });
   initZoomControls();
+  fitCanvas();
+  window.addEventListener('resize', fitCanvas);
+}
+
+// Make the canvas exactly as big as the space it is given. Called on start and
+// whenever the window changes size, so the office always fills the page.
+function fitCanvas() {
+  const canvas = document.getElementById('map');
+  const box = canvas.parentElement.getBoundingClientRect();
+  MAP_W = Math.max(320, Math.round(box.width));
+  MAP_H = Math.max(240, Math.round(box.height));
+  canvas.width = MAP_W;
+  canvas.height = MAP_H;
+  canvas.style.width = MAP_W + 'px';
+  canvas.style.height = MAP_H + 'px';
+  ctx.imageSmoothingEnabled = false; // resizing a canvas resets its settings
+  camera.placed = false;             // re-centre on me at the new size
 }
 
 let lastEmit = 0;

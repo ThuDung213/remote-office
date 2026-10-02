@@ -61,28 +61,41 @@
 
   <!-- MAIN APP -->
   <div id="app" class="app hidden">
-    <header class="topbar">
-      <div class="rooms" id="room-tabs"></div>
-      <div class="status-control">
-        <span>Status:</span>
-        <select id="status-select">
-          <option value="online">🟢 Online</option>
-          <option value="in-meeting">🔴 In a meeting</option>
-          <option value="focus">🟡 Focusing</option>
-          <option value="away">⚪ Away</option>
-        </select>
-        <button type="button" id="open-bookings" class="topbar-btn">📅 Book a room</button>
-        <button type="button" id="toggle-meeting" class="topbar-btn" title="Big video grid (key G)">🖥️ Meeting view</button>
-        <button type="button" id="toggle-emotes" class="topbar-btn" title="Fun actions (number keys 1-8)">😄 Emotes</button>
-        <button type="button" id="edit-character" class="topbar-btn">🎨 Change character</button>
-        <a href="#" class="logout-link">Log out</a>
-      </div>
-    </header>
 
     <div class="main-area">
       <div class="map-wrap">
         <canvas id="map" width="900" height="600"></canvas>
         <div id="video-layer"></div>
+
+        <!-- the only two buttons always on screen: people, and the menu -->
+        <div class="corner corner-top">
+          <button type="button" id="toggle-people" class="glass-btn" title="Who is here (key P)">
+            👥 <span id="user-count">0</span>
+          </button>
+          <button type="button" id="app-menu-btn" class="glass-btn" title="Menu">☰</button>
+        </div>
+
+        <!-- everything else lives behind the ☰ button -->
+        <div id="app-menu" class="app-menu hidden">
+          <label class="menu-label" for="status-select">My status</label>
+          <select id="status-select">
+            <option value="online">🟢 Online</option>
+            <option value="in-meeting">🔴 In a meeting</option>
+            <option value="focus">🟡 Focusing</option>
+            <option value="away">⚪ Away</option>
+          </select>
+
+          <label class="menu-label">Go to a room</label>
+          <div class="rooms" id="room-tabs"></div>
+
+          <div class="menu-sep"></div>
+          <button type="button" id="toggle-meeting" class="menu-row" title="Big video grid (key G)">🖥️ <span>Meeting view</span></button>
+          <button type="button" id="toggle-emotes" class="menu-row" title="Fun actions (number keys 1-8)">😄 <span>Emotes</span></button>
+          <button type="button" id="open-bookings" class="menu-row">📅 <span>Book a room</span></button>
+          <button type="button" id="edit-character" class="menu-row">🎨 <span>Change character</span></button>
+          <div class="menu-sep"></div>
+          <a href="#" class="menu-row logout-link">🚪 <span>Log out</span></a>
+        </div>
 
         <!-- big video grid, like a normal meeting app -->
         <div id="meeting-view" class="meeting-view hidden">
@@ -188,32 +201,37 @@
         </div>
       </div>
 
-      <aside class="sidebar">
-        <h3>People (<span id="user-count">0</span>)</h3>
-        <ul id="user-list"></ul>
-        <div class="me-preview">
-          <div class="local-video-wrap">
-            <video id="local-video" autoplay playsinline muted></video>
-            <div id="local-cam-off" class="cam-off-cover">📷 Camera is off</div>
-          </div>
-          <div class="media-controls">
-            <button type="button" id="toggle-mic" class="media-btn" title="Mic on/off (key M)">🎤 Mic</button>
-            <button type="button" id="toggle-cam" class="media-btn" title="Camera on/off (key V)">📷 Camera</button>
-            <button type="button" id="toggle-media-settings" class="media-btn icon" title="Choose devices">⚙️</button>
-          </div>
-          <div id="media-settings" class="media-settings hidden">
-            <label for="mic-select">Microphone</label>
-            <select id="mic-select"></select>
-            <div class="mic-meter"><div id="mic-level"></div></div>
-            <label for="cam-select">Camera</label>
-            <select id="cam-select"></select>
-            <label for="volume-range">Volume of others <span id="volume-value">150%</span></label>
-            <input id="volume-range" type="range" min="0" max="300" step="10" value="150" />
-            <label class="checkbox-row"><input id="compress-toggle" type="checkbox" checked /> Even out quiet and loud voices</label>
-          </div>
-          <span id="cam-status">Camera and mic only connect when you are near someone</span>
+      <aside id="sidebar" class="sidebar hidden">
+        <div class="sidebar-head">
+          <h3>People</h3>
+          <button type="button" id="close-people" class="glass-btn small" title="Hide (key P)">✕</button>
         </div>
+        <ul id="user-list"></ul>
       </aside>
+    </div>
+
+    <!-- my own camera and mic: a small panel floating over the office -->
+    <div class="me-preview">
+    <div class="local-video-wrap">
+      <video id="local-video" autoplay playsinline muted></video>
+      <div id="local-cam-off" class="cam-off-cover">📷 Camera is off</div>
+    </div>
+    <div class="media-controls">
+      <button type="button" id="toggle-mic" class="media-btn" title="Mic on/off (key M)">🎤 Mic</button>
+      <button type="button" id="toggle-cam" class="media-btn" title="Camera on/off (key V)">📷 Camera</button>
+      <button type="button" id="toggle-media-settings" class="media-btn icon" title="Choose devices">⚙️</button>
+    </div>
+    <div id="media-settings" class="media-settings hidden">
+      <label for="mic-select">Microphone</label>
+      <select id="mic-select"></select>
+      <div class="mic-meter"><div id="mic-level"></div></div>
+      <label for="cam-select">Camera</label>
+      <select id="cam-select"></select>
+      <label for="volume-range">Volume of others <span id="volume-value">150%</span></label>
+      <input id="volume-range" type="range" min="0" max="300" step="10" value="150" />
+      <label class="checkbox-row"><input id="compress-toggle" type="checkbox" checked /> Even out quiet and loud voices</label>
+    </div>
+    <span id="cam-status">Camera and mic only connect when you are near someone</span>
     </div>
   </div>
 
