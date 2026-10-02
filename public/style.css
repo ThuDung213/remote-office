@@ -470,3 +470,41 @@ body {
 }
 .peer-video-tile .peer-muted { position: absolute; top: 2px; right: 3px; font-size: 11px; }
 .peer-cam-off { font-size: 20px; border-radius: 0; }
+
+/* ---------- Touch controls (see touch.js) ---------- */
+/* The E key as a button. Sits above the emote bar, on the right. */
+.touch-action {
+  position: absolute; right: 14px; bottom: 76px; z-index: 5;
+  padding: 12px 18px; border-radius: 999px; border: none;
+  background: var(--accent); color: #fff; font-size: 14px; font-weight: 600;
+  font-family: inherit; cursor: pointer;
+  box-shadow: 0 6px 20px rgba(79,140,255,0.45);
+}
+.touch-action:active { transform: translateY(1px); }
+.app.in-meeting .touch-action { display: none; }
+
+/* ---------- Phones ---------- */
+/* On a small screen the camera card would eat a third of the office, so it
+   shrinks to its buttons; tap ⚙️ to see the preview and the device pickers. */
+@media (max-width: 640px) {
+  .me-preview { width: auto; padding: 8px; }
+  .me-preview .local-video-wrap { display: none; }
+  .me-preview #cam-status { display: none; }
+  .me-preview .media-controls { margin-top: 0; }
+  .media-btn { padding: 11px 10px; font-size: 13px; }
+  .media-settings { position: absolute; left: 0; bottom: 100%; margin-bottom: 8px; width: 230px;
+    background: rgba(255,255,255,0.97); backdrop-filter: blur(12px); padding: 12px;
+    border: 1px solid var(--border); border-radius: 14px;
+    box-shadow: 0 10px 30px rgba(27,35,51,0.22); }
+  /* Three things want the bottom of a phone screen, so they get one row each:
+     camera card and (E) button side by side, emotes stacked above them. */
+  .touch-action { bottom: 14px; }
+  .emote-bar { left: 14px; right: 14px; bottom: 100px; justify-content: flex-start; }
+  .app-menu, .sidebar { width: calc(100vw - 28px); max-width: 300px; }
+  /* bigger taps: fingers are not mouse pointers */
+  .room-tab { padding: 8px 14px; font-size: 13px; }
+  .menu-row { padding: 12px 10px; font-size: 14px; }
+  .glass-btn { min-width: 46px; height: 46px; }
+  .meeting-pip { width: 120px; bottom: 88px; right: 14px; }
+  .meeting-ctrl { width: 52px; height: 52px; font-size: 20px; }
+}

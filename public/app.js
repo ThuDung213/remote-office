@@ -242,6 +242,7 @@ function enterOffice() {
   initMeetingView();
   initBookings();
   initShell();
+  initTouch();
   requestAnimationFrame(loop);
 }
 
@@ -900,6 +901,7 @@ function loop(ts) {
   updatePrivateBanner();
   updateMyItem(performance.now());
   updateActiveTab();
+  updateTouchAction();
   updateCamera();
   updateZoomLabel();
   updateMotionStates(dt);
@@ -1034,6 +1036,11 @@ function updateMovement() {
   if (keys['arrowdown'] || keys['s']) dy += SPEED;
   if (keys['arrowleft'] || keys['a']) dx -= SPEED;
   if (keys['arrowright'] || keys['d']) dx += SPEED;
+  // no key held: see whether a finger is asking us to walk (see touch.js)
+  if (dx === 0 && dy === 0 && typeof touchMove === 'function') {
+    const t = touchMove();
+    if (t) { dx = t.dx; dy = t.dy; }
+  }
   isMoving = dx !== 0 || dy !== 0;
   if (menuOpenFor || dialogOpen()) return; // a window is open: stand still
   if (isMoving) checkLockedDoor(myPos.x + dx, myPos.y + dy);
@@ -1779,6 +1786,7 @@ function draw(ts) {
   drawGround(ts);
   ZONES.forEach((zone) => drawZone(zone, ts));
   drawStationsBusy(ts);
+  if (typeof drawWalkTarget === 'function') drawWalkTarget(); // the "walk here" ring
 
   // proximity radius hint around me (subtle) - not in a private room,
   // where distance doesn't matter
@@ -2114,11 +2122,13 @@ function drawDecor(z, ts) {
   }
 }
 
-// Little speech-bubble tip: "press E" next to a free chair, or how to stand up.
+// Little speech-bubble tip next to a free chair, or how to stand up. On a
+// phone there is no E key, so it names the button at the bottom instead.
 function drawSeatHint() {
+  const press = typeof touchOnly === 'function' && touchOnly() ? 'Tap the button below' : 'Press E';
   let text, x, y;
   if (mySeat) {
-    text = 'Press E to stand up';
+    text = press + ' to stand up';
     x = myPos.x; y = myPos.y + CHAR_FEET_OFFSET + 22;
   } else {
     if (myItem && myItem.stage === 'making') return; // the "being made" bubble is shown there
@@ -2126,9 +2136,9 @@ function drawSeatHint() {
     const near = stationNearMe();
     const seatDist = seat ? Math.hypot(seat.stand.x - myPos.x, seat.stand.y - myPos.y) : Infinity;
     if (near && near.dist <= seatDist) {
-      text = near.station.menu === 'coffee' ? 'Press E to order a drink ☕' : 'Press E to grab a snack 🍪';
+      text = press + (near.station.menu === 'coffee' ? ' to order a drink ☕' : ' to grab a snack 🍪');
     } else if (seat) {
-      text = seat.working ? 'Press E to sit and work' : 'Press E to sit down';
+      text = press + (seat.working ? ' to sit and work' : ' to sit down');
     } else {
       return;
     }
