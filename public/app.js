@@ -2798,14 +2798,14 @@ function createPeerConnection(peerId, isInitiator) {
   const name = document.createElement('div');
   name.className = 'peer-name';
   tile.append(video, camOff, muted, name);
-  document.getElementById(meetingView ? 'meeting-grid' : 'video-layer').appendChild(tile);
+  putTile(tile, document.getElementById(meetingView ? 'meeting-grid' : 'video-layer'));
 
   pc.ontrack = (e) => {
     video.srcObject = e.streams[0];
     attachVolume(peerId, e.streams[0], video);
   };
 
-  peers[peerId] = { pc, tile, senders, camOff, muted, name };
+  peers[peerId] = { pc, tile, video, senders, camOff, muted, name };
   refreshPeerTile(peerId);
   refreshMeetingView();
 
@@ -2820,22 +2820,39 @@ function createPeerConnection(peerId, isInitiator) {
   return peers[peerId];
 }
 
+// Move a video tile into its box. On the map a tile is placed by hand with
+// left/top; in the meeting the grid decides where it goes, so those leftover
+// coordinates have to be cleared or they shift the tile out of its cell.
+function putTile(tile, box) {
+  if (box.id !== 'video-layer') { tile.style.left = ''; tile.style.top = ''; }
+  box.appendChild(tile);
+}
+
+// Fill a "camera is off" panel with the person's character face, the way a
+// meeting app shows a round profile picture. Redrawn only when the look
+// changes, because this runs on every room update.
+function showFaceInstead(box, look) {
+  const key = JSON.stringify(look || null);
+  if (box.dataset.face === key) return;
+  box.dataset.face = key;
+  box.innerHTML = '';
+  const face = document.createElement('canvas');
+  face.width = 40; face.height = 40;
+  face.style.imageRendering = 'pixelated';
+  drawLookIcon(face, look, true);
+  box.appendChild(face);
+}
+
 // show the other person's name, and whether their camera / mic is off
 function refreshPeerTile(peerId) {
   const entry = peers[peerId];
   const u = usersInRoom[peerId];
   if (!entry || !u) return;
   entry.name.textContent = u.name;
-  entry.camOff.classList.toggle('hidden', u.cam !== false);
-  if (u.cam === false) {
-    entry.camOff.innerHTML = '';
-    const face = document.createElement('canvas');
-    face.width = 40; face.height = 40;
-    face.style.width = '36px';
-    face.style.imageRendering = 'pixelated';
-    drawLookIcon(face, u.look, true);
-    entry.camOff.appendChild(face);
-  }
+  const camOn = u.cam !== false;
+  entry.camOff.classList.toggle('hidden', camOn);
+  if (entry.video) entry.video.style.visibility = camOn ? '' : 'hidden';
+  if (!camOn) showFaceInstead(entry.camOff, u.look);
   entry.muted.classList.toggle('hidden', u.mic !== false);
 }
 
@@ -2866,9 +2883,13 @@ function setMeetingView(on) {
   document.getElementById('app').classList.toggle('in-meeting', on);
   document.getElementById('toggle-meeting').classList.toggle('active', on);
   const target = document.getElementById(on ? 'meeting-grid' : 'video-layer');
-  Object.values(peers).forEach((entry) => target.appendChild(entry.tile));
+  Object.values(peers).forEach((entry) => putTile(entry.tile, target));
   if (on) {
     keys = {}; // don't keep walking while the map is covered
+    // the map is a scrolling box: if it was scrolled, the meeting (which sits
+    // inside it) would be scrolled too and leave a strip of office showing
+    const wrap = document.querySelector('.map-wrap');
+    wrap.scrollTop = 0; wrap.scrollLeft = 0;
     showMyMeetingTile();
   } else {
     const mine = document.getElementById('my-meeting-tile');
@@ -2899,7 +2920,7 @@ function showMyMeetingTile() {
     camOff.textContent = '📷';
     tile.append(video, camOff, name);
   }
-  if (tile.parentElement !== grid) grid.prepend(tile);
+  if (tile.parentElement !== grid) { tile.style.left = ''; tile.style.top = ''; grid.prepend(tile); }
   const video = tile.querySelector('video');
   if (localStream && video.srcObject !== localStream) video.srcObject = localStream;
   tile.querySelector('.peer-name').textContent = myName + ' (you)' + (media.mic ? '' : ' 🔇');
@@ -2907,15 +2928,8 @@ function showMyMeetingTile() {
   const camOff = tile.querySelector('.peer-cam-off');
   const camOn = !!currentTrack('video');
   camOff.classList.toggle('hidden', camOn);
-  if (!camOn) {
-    camOff.innerHTML = '';
-    const face = document.createElement('canvas');
-    face.width = 40; face.height = 40;
-    face.style.width = '64px';
-    face.style.imageRendering = 'pixelated';
-    drawLookIcon(face, myLook, true);
-    camOff.appendChild(face);
-  }
+  video.style.visibility = camOn ? '' : 'hidden';
+  if (!camOn) showFaceInstead(camOff, myLook);
   if (!localStream) ensureLocalStream().then(() => { if (meetingView) showMyMeetingTile(); });
 }
 
@@ -2937,7 +2951,8 @@ function refreshMeetingView() {
   document.getElementById('meeting-count').textContent = n ? `${n + 1} people in this conversation` : 'Only you so far';
   document.getElementById('meeting-empty').classList.toggle('hidden', n > 0);
   showMyMeetingTile();
-  meetingLayout(n || 1); // the grid holds the others; alone, it holds just me
+  // lay out whatever ended up in the grid: everyone else, or just me when alone
+  meetingLayout(document.getElementById('meeting-grid').children.length || 1);
 }
 
 // The bar floating at the bottom of the meeting view. The mic and camera
